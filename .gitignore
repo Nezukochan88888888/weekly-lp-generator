@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+Thumbs.db
+_pptx_ref/
+_pptx_ref.zip
+/*.docx
+/*.pptx

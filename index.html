@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DepEd Lesson Plan Generator</title>
+    <meta
+      name="description"
+      content="Free lesson plan generator for DepEd teachers (Kinder to Grade 12): ILAW, DLL, DLP and 4As formats with Word export. Bring your own Gemini API key."
+    />
+    <link rel="stylesheet" href="css/styles.css" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230038a8'/%3E%3Ctext x='32' y='42' font-size='28' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%23fcd116'%3ELP%3C/text%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">LP</div>
+        <div class="brand-text">
+          <h1 class="brand-title">DepEd Lesson Plan Generator</h1>
+          <p class="brand-sub">Kinder to Grade 12 · ILAW · DLL · DLP · 4As · Word export</p>
+        </div>
+      </div>
+      <div class="header-side">
+        <span id="api-status" class="status-pill" data-state="missing">No API key</span>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <aside class="panel form-panel" id="form-panel">
+        <details class="form-block" id="api-block">
+          <summary>
+            <span>Gemini API key</span>
+            <span class="summary-note">Required to generate</span>
+          </summary>
+          <p class="hint">
+            Get a free key from <strong>Google AI Studio</strong> using a personal Gmail account.
+            Your key stays in this browser and is only sent to Google.
+            The free art option also sends slide prompts to a public Hugging Face Space.
+          </p>
+          <label class="field">
+            <span>API key</span>
+            <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="AIza..." />
+          </label>
+          <label class="check">
+            <input id="remember-key" type="checkbox" />
+            <span>Remember on this device</span>
+          </label>
+          <div class="row">
+            <button id="btn-save-key" class="btn" type="button">Save &amp; test</button>
+            <button id="btn-clear-key" class="btn ghost" type="button">Clear</button>
+          </div>
+          <p id="api-message" class="api-message"></p>
+        </details>
+
+        <div class="form-block">
+          <h2 class="block-title">Lesson details</h2>
+
+          <div class="grid-2">
+            <label class="field">
+              <span>Grade level</span>
+              <select name="gradeLevel">
+                <option value="K">Kindergarten</option>
+                <option value="1">Grade 1</option>
+                <option value="2">Grade 2</option>
+                <option value="3">Grade 3</option>
+                <option value="4">Grade 4</option>
+                <option value="5">Grade 5</option>
+                <option value="6">Grade 6</option>
+                <option value="7">Grade 7</option>
+                <option value="8">Grade 8</option>
+                <option value="9">Grade 9</option>
+                <option value="10">Grade 10</option>
+                <option value="11">Grade 11</option>
+                <option value="12">Grade 12</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Language</span>
+              <select name="language">
+                <option>English</option>
+                <option>Filipino</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field" id="track-field" hidden>
+            <span>Track / Strand (SHS)</span>
+            <input name="trackStrand" list="track-list" placeholder="e.g., Academic – STEM" />
+          </label>
+
+          <label class="field">
+            <span>Subject / Learning Area</span>
+            <input name="subject" list="subject-list" placeholder="e.g., Araling Panlipunan" />
+          </label>
+
+          <div class="grid-2">
+            <label class="field">
+              <span>Template</span>
+              <select name="template" id="template-select">
+                <option value="ilaw">ILAW</option>
+                <option value="dll">DLL (weekly matrix)</option>
+                <option value="dlp">DLP (detailed)</option>
+                <option value="4as">4As</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Schedule</span>
+              <select name="schedule" id="schedule-select">
+                <option value="weekly">Full week (Mon–Fri)</option>
+                <option value="daily">Single day</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="grid-2">
+            <label class="field">
+              <span>Term / Quarter</span>
+              <input name="quarter" placeholder="Term 1 · Quarter 1" />
+            </label>
+            <label class="field">
+              <span>Week / dates</span>
+              <input name="week" placeholder="Week 3 · Aug 12–16" />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Learning competency (with code)</span>
+            <textarea name="competency" rows="2" placeholder="e.g., AP4AAB-Ic-2: Natutukoy ang relatibong lokasyon..."></textarea>
+          </label>
+
+          <label class="field">
+            <span>Three-Term Budget of Work (BOW) entry (optional)</span>
+            <textarea
+              name="bow"
+              rows="2"
+              placeholder="Paste the BOW row, e.g., Term 1 · Week 3 · AP4AAB-Ic-2: Natutukoy ang relatibong lokasyon..."
+            ></textarea>
+          </label>
+
+          <div class="bow-picker" id="bow-picker">
+            <label class="field">
+              <span>Search bundled BOW entries (optional)</span>
+              <input id="bow-filter" placeholder="e.g., permutation, Week 3, EN7LIT, transcription" />
+            </label>
+            <label class="field">
+              <span>Curriculum</span>
+              <select id="bow-curriculum"></select>
+            </label>
+            <div class="grid-2">
+              <label class="field">
+                <span>Bundled BOW period</span>
+                <select id="bow-period"></select>
+              </label>
+              <label class="field">
+                <span>Bundled BOW entry</span>
+                <select id="bow-entry"></select>
+              </label>
+            </div>
+            <p class="hint" id="bow-source-note"></p>
+          </div>
+
+          <label class="field">
+            <span>Topic / title</span>
+            <input name="topic" placeholder="e.g., Relatibong Lokasyon ng Pilipinas" />
+          </label>
+
+          <label class="field" id="subtopics-field" hidden>
+            <span>Mon–Fri subtopics (optional)</span>
+            <textarea name="subtopics" rows="2" placeholder="Mon: ...&#10;Tue: ...&#10;Wed: ...&#10;Thu: ...&#10;Fri: ..."></textarea>
+          </label>
+
+          <label class="field">
+            <span>Classroom context</span>
+            <textarea
+              name="context"
+              rows="3"
+              placeholder="e.g., 45 learners, no projector, chalk-and-board only, mixed reading levels"
+            ></textarea>
+          </label>
+
+          <label class="check">
+            <input name="quiz" type="checkbox" checked />
+            <span>Include a formative quiz with answer key</span>
+          </label>
+          <label class="field">
+            <span>Quiz items</span>
+            <select name="quizLength" id="quiz-length">
+              <option value="5">5 items</option>
+              <option value="10">10 items</option>
+              <option value="20">20 items</option>
+            </select>
+          </label>
+          <label class="check">
+            <input name="slides" type="checkbox" checked />
+            <span>Include slide deck (PowerPoint with speaker notes)</span>
+          </label>
+          <label class="check">
+            <input name="worksheets" type="checkbox" checked />
+            <span>Include student worksheets (WS-1…, with answer keys)</span>
+          </label>
+        </div>
+
+        <details class="form-block">
+          <summary>School details</summary>
+          <div class="grid-2">
+            <label class="field">
+              <span>Region</span>
+              <input name="region" placeholder="e.g., Region VII" />
+            </label>
+            <label class="field">
+              <span>Division</span>
+              <input name="division" placeholder="e.g., Cebu Province" />
+            </label>
+          </div>
+          <label class="field">
+            <span>School</span>
+            <input name="school" placeholder="e.g., Mabolo Elementary School" />
+          </label>
+          <div class="grid-2">
+            <label class="field">
+              <span>Teacher</span>
+              <input name="teacher" placeholder="Full name" />
+            </label>
+            <label class="field">
+              <span>Position</span>
+              <input name="teacherPosition" placeholder="Teacher I" />
+            </label>
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              <span>Section</span>
+              <input name="section" placeholder="e.g., Sampaguita" />
+            </label>
+            <label class="field">
+              <span>School year</span>
+              <input name="schoolYear" placeholder="2026–2027" />
+            </label>
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              <span>Checked by</span>
+              <input name="checkedBy" placeholder="Master teacher name" />
+            </label>
+            <label class="field">
+              <span>Position</span>
+              <input name="checkedByPosition" placeholder="Master Teacher I" />
+            </label>
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              <span>Noted by</span>
+              <input name="notedBy" placeholder="School head name" />
+            </label>
+            <label class="field">
+              <span>Position</span>
+              <input name="notedByPosition" placeholder="School Principal" />
+            </label>
+          </div>
+          <label class="field">
+            <span>Paper size (Word / print)</span>
+            <select name="paper">
+              <option>A4</option>
+              <option>Letter</option>
+              <option>Folio</option>
+              <option>Legal</option>
+            </select>
+          </label>
+        </details>
+      </aside>
+
+      <section class="panel preview-panel">
+        <div class="preview-toolbar">
+          <div class="toolbar-group">
+            <button id="btn-generate" class="btn primary" type="button">Generate</button>
+            <button id="btn-blank" class="btn" type="button">Blank form</button>
+            <button id="btn-demo" class="btn ghost" type="button">Demo</button>
+          </div>
+          <div class="toolbar-group">
+            <button id="btn-export" class="btn" type="button" disabled>Word (.docx)</button>
+            <button id="btn-print" class="btn" type="button" disabled>Print</button>
+            <button id="btn-save-json" class="btn ghost" type="button" disabled>Backup</button>
+            <label class="btn ghost file-btn">
+              Restore
+              <input id="file-restore" type="file" accept="application/json,.json" hidden />
+            </label>
+            <button id="btn-new" class="btn ghost" type="button">New</button>
+          </div>
+        </div>
+
+        <div id="progress" class="progress" hidden>
+          <div class="progress-bar" aria-hidden="true"><span></span></div>
+          <div class="progress-foot">
+            <p id="progress-text" class="progress-text"></p>
+            <button id="btn-cancel" class="btn ghost small" type="button" hidden>Cancel</button>
+          </div>
+        </div>
+
+        <nav class="tabs" role="tablist" aria-label="Kit parts">
+          <button class="tab is-active" data-tab="plan" role="tab" aria-selected="true" type="button">
+            Lesson Plan
+          </button>
+          <button class="tab" data-tab="slides" role="tab" aria-selected="false" type="button">
+            Slides <span class="tab-count" id="slides-count">0</span>
+          </button>
+          <button class="tab" data-tab="worksheets" role="tab" aria-selected="false" type="button">
+            Worksheets <span class="tab-count" id="worksheets-count">0</span>
+          </button>
+          <button class="tab" data-tab="design" role="tab" aria-selected="false" type="button">
+            Design
+          </button>
+        </nav>
+
+        <div id="panel-plan" class="tab-panel preview-scroll">
+          <div id="preview" class="preview"></div>
+          <div id="empty-state" class="empty-state">
+            <div class="empty-mark" aria-hidden="true">LP</div>
+            <h2>Start with a topic and a competency</h2>
+            <p>
+              Fill in the lesson details, add your free Gemini API key, then press
+              <strong>Generate</strong>. You get a lesson plan, a slide deck with speaker notes,
+              and student worksheets — all synchronized. You can also create a blank official form
+              and fill it in yourself.
+            </p>
+            <ul class="empty-list">
+              <li>Review and edit every generated section before printing.</li>
+              <li>Weekly plans export landscape; daily plans portrait.</li>
+              <li>Your data stays in this browser.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div id="panel-slides" class="tab-panel preview-scroll" hidden>
+          <div id="slides-editor"></div>
+        </div>
+
+        <div id="panel-worksheets" class="tab-panel preview-scroll" hidden>
+          <div id="worksheets-editor"></div>
+        </div>
+
+        <div id="panel-design" class="tab-panel preview-scroll" hidden>
+          <div id="design-editor"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>Free to use · Your API key and school details never leave your browser.</span>
+      <a id="donate-link" class="btn ghost small" hidden>Support this project</a>
+    </footer>
+
+    <datalist id="subject-list">
+      <option>Araling Panlipunan</option>
+      <option>English</option>
+      <option>Filipino</option>
+      <option>Mathematics</option>
+      <option>Science</option>
+      <option>MAPEH</option>
+      <option>Edukasyon sa Pagpapakatao</option>
+      <option>GMRC</option>
+      <option>Makabansa</option>
+      <option>Mother Tongue</option>
+      <option>Reading and Literacy</option>
+      <option>Language</option>
+      <option>EPP / TLE</option>
+      <option>Practical Research</option>
+      <option>Personal Development</option>
+      <option>Understanding Culture, Society and Politics</option>
+    </datalist>
+
+    <datalist id="track-list">
+      <option>Academic – STEM</option>
+      <option>Academic – ABM</option>
+      <option>Academic – HUMSS</option>
+      <option>Academic – GAS</option>
+      <option>TVL – Home Economics</option>
+      <option>TVL – ICT</option>
+      <option>TVL – Agri-Fishery Arts</option>
+      <option>TVL – Industrial Arts</option>
+      <option>Sports</option>
+      <option>Arts and Design</option>
+    </datalist>
+
+    <div id="toast" class="toast" role="status" hidden></div>
+
+    <noscript>
+      <p style="padding: 16px">This app needs JavaScript enabled.</p>
+    </noscript>
+
+    <script src="vendor/docx.umd.js"></script>
+    <script src="vendor/pptxgen.bundle.js"></script>
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>

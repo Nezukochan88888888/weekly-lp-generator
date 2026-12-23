@@ -1,0 +1,131 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { BOW_ENTRIES, BOW_SOURCES } from '../js/bow-data.js';
+import {
+  bowCurriculaFor,
+  bowEntriesFor,
+  bowEntryById,
+  bowEntryCurriculum,
+  bowEntryLabel,
+  bowEntryMatches,
+  bowPeriodsFor,
+  bowSource,
+  formatBowEntry,
+  normalizeSubject,
+  subjectMatches,
+} from '../js/bow.js';
+
+test('bundled BOW data is well formed', () => {
+  const ids = new Set();
+  const sourceIds = new Set(BOW_SOURCES.map((source) => source.id));
+  const referencedSources = new Set();
+  const keys = new Set();
+  for (const entry of BOW_ENTRIES) {
+    assert.match(entry.id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/, `bad BOW entry id ${entry.id}`);
+    assert.ok(!ids.has(entry.id), `duplicate BOW entry id ${entry.id}`);
+    ids.add(entry.id);
+    assert.match(String(entry.grade), /^(?:K|\d{1,2})$/, `${entry.id} has an invalid grade`);
+    assert.ok(entry.subject, `${entry.id} has no subject`);
+    assert.match(entry.period, /^(?:Quarter|Term) \d$/, `${entry.id} has an invalid period`);
+    assert.match(String(entry.week), /^(?:\d{1,2}(?:-\d{1,2})?)?$/, `${entry.id} has an invalid week`);
+    assert.equal(typeof entry.code, 'string', `${entry.id} has a non-string code`);
+    assert.ok(entry.competency && entry.competency.trim().length >= 5, `${entry.id} has no competency`);
+    assert.ok(Array.isArray(entry.targets), `${entry.id} targets is not an array`);
+    assert.ok(!/\[page \d+\]/i.test(entry.competency), `${entry.id} has a page marker`);
+    for (const target of entry.targets) {
+      assert.equal(typeof target, 'string', `${entry.id} has a non-string target`);
+      assert.ok(target.trim(), `${entry.id} has an empty target`);
+      assert.ok(!/\[page \d+\]/i.test(target), `${entry.id} has a page marker in a target`);
+      assert.ok(!/^(Kindergarten|Grade \d+)$/i.test(target.trim()), `${entry.id} has a bare grade label as a target`);
+      assert.ok(
+        !/^Learning Competencies Across Terms/i.test(target),
+        `${entry.id} has a summary heading as a target`
+      );
+    }
+    assert.ok(sourceIds.has(entry.sourceId), `${entry.id} references an unknown source`);
+    referencedSources.add(entry.sourceId);
+    const key = [entry.sourceId, entry.week, entry.code, entry.competency].join('|');
+    assert.ok(!keys.has(key), `duplicate BOW content ${entry.id}`);
+    keys.add(key);
+  }
+  for (const sourceId of sourceIds) {
+    assert.ok(referencedSources.has(sourceId), `BOW source ${sourceId} has no entries`);
+  }
+  const seenSourceIds = new Set();
+  for (const source of BOW_SOURCES) {
+    assert.ok(!seenSourceIds.has(source.id), `duplicate BOW source id ${source.id}`);
+    seenSourceIds.add(source.id);
+    assert.ok(source.title, `${source.id} has no title`);
+    assert.equal(source.publisher, 'Department of Education');
+    assert.equal(source.format, 'PDF');
+    assert.match(source.url, /^https:\/\/www\.deped\.gov\.ph\//);
+    assert.match(source.retrievedAt, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(
+      ['MATATAG', 'MELCs', 'K-12', 'Unspecified'].includes(source.curriculum),
+      `${source.id} has an invalid curriculum`
+    );
+  }
+});
+
+test('entries can be filtered by curriculum', () => {
+  const curricula = bowCurriculaFor({ grade: '10', subject: 'Science' });
+  assert.ok(curricula.includes('MATATAG'));
+  assert.ok(curricula.includes('MELCs'));
+  const matatag = bowEntriesFor({ grade: '10', subject: 'Science', curriculum: 'MATATAG' });
+  assert.ok(matatag.length > 0);
+  assert.ok(matatag.every((entry) => bowEntryCurriculum(entry) === 'MATATAG'));
+  assert.equal(bowEntryCurriculum(null), 'Unspecified');
+  assert.equal(bowEntryCurriculum(bowEntryById('sci10-q1-plate-detection')), 'MATATAG');
+});
+
+test('entries are filtered by grade, subject and period', () => {
+  const science10 = bowEntriesFor({ grade: '10', subject: 'Science' });
+  assert.ok(science10.length > 0);
+  const periods = bowPeriodsFor({ grade: '10', subject: 'Science' });
+  assert.deepEqual([...periods].sort(), periods, 'periods are sorted');
+  assert.ok(periods.includes('Quarter 1'));
+  assert.ok(periods.includes('Quarter 3'));
+  for (const period of periods) {
+    const filtered = bowEntriesFor({ grade: '10', subject: 'Science', period });
+    assert.ok(filtered.length > 0);
+    assert.ok(filtered.every((entry) => entry.period === period));
+  }
+  assert.ok(periods.length > 1);
+  assert.ok(
+    bowEntriesFor({ grade: '10', subject: 'Science', period: 'Quarter 3' }).length <
+      science10.length
+  );
+  assert.equal(bowEntriesFor({ grade: '10', subject: 'Science', period: 'Term 1' }).length, 0);
+  assert.equal(bowEntriesFor({ grade: '12', subject: 'Science' }).length, 0);
+});
+
+test('subject matching ignores case and accepts aliases', () => {
+  assert.equal(normalizeSubject('  Araling Panlipunan! '), 'araling panlipunan');
+  assert.ok(subjectMatches('Science', 'science'));
+  assert.ok(subjectMatches('Mathematics', 'Math'));
+  assert.ok(subjectMatches('Araling Panlipunan', 'AP'));
+  assert.ok(!subjectMatches('Science', 'English'));
+  assert.ok(!subjectMatches('Science', ''));
+});
+
+test('BOW entry search matches competency, code, week and targets', () => {
+  const permutation = bowEntryById('math10-q3-week1-permutations');
+  assert.ok(bowEntryMatches(permutation, ''));
+  assert.ok(bowEntryMatches(permutation, 'permutation'));
+  assert.ok(bowEntryMatches(permutation, 'WEEK 1'));
+  assert.ok(bowEntryMatches(bowEntryById('eng7-q2-week1'), 'en7lit'));
+  assert.ok(bowEntryMatches(bowEntryById('sci10-q3-protein-synthesis'), 'transcription'));
+  assert.ok(!bowEntryMatches(permutation, 'photosynthesis'));
+});
+
+test('formatted BOW entry carries the competency, targets and source', () => {
+  const entry = bowEntryById('sci10-q3-protein-synthesis');
+  const text = formatBowEntry(entry);
+  assert.match(text, /Quarter 3/);
+  assert.match(text, /Explain how protein is made using information from DNA/);
+  assert.match(text, /Unpacked learning targets:/);
+  assert.match(text, /transcription/);
+  assert.match(text, /Source: DepEd BOW/);
+  assert.ok(bowEntryLabel(entry).includes('Quarter 3'));
+  assert.equal(formatBowEntry(null), '');
+});

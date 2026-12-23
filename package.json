@@ -1,0 +1,12 @@
+{
+  "name": "deped-lesson-plan-generator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Free BYOK lesson plan generator for DepEd teachers (Kinder to Grade 12).",
+  "scripts": {
+    "serve": "node scripts/serve.mjs",
+    "test": "node --test",
+    "build": "node build/inline.mjs"
+  }
+}
