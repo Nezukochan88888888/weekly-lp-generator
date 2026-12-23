@@ -28,8 +28,9 @@ export const CONFIG = {
     temperature: 0.7,
     maxOutputTokens: 32768,
     retryDelaysMs: [2000, 5000, 10000],
-    // Per-request cap so a stalled connection can never spin forever.
-    requestTimeoutMs: 180000,
+    // Per-request cap so a stalled connection can never spin forever. Big
+    // weekly ILAW generations can run long on flash models, hence 5 minutes.
+    requestTimeoutMs: 300000,
     // 0 disables "thinking" for lower latency; null omits thinkingConfig.
     thinkingBudget: 0,
   },

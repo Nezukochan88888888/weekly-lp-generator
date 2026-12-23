@@ -137,6 +137,7 @@ function fillInputsFromState() {
     let value;
     if (PROFILE_FIELDS.includes(name)) value = state.profile[name];
     else if (name === 'paper') value = state.settings.paper;
+    else if (name === 'model') value = state.settings.model;
     else value = state.form[name];
 
     if (input.type === 'checkbox') {
@@ -285,6 +286,9 @@ function onFormInput(event) {
 
   if (name === 'paper') {
     state.settings.paper = value;
+    persist.settings();
+  } else if (name === 'model') {
+    state.settings.model = String(value || '').trim();
     persist.settings();
   } else if (PROFILE_FIELDS.includes(name)) {
     state.profile[name] = value;
@@ -531,6 +535,8 @@ async function generatePlan() {
     if (provider.model) {
       state.settings.model = provider.model;
       persist.settings();
+      const modelEl = $('input[name="model"]');
+      if (modelEl) modelEl.value = provider.model;
     }
     const ir = normalizeAI(aiJson, meta, template, dayLabels);
     setPlan(ir);

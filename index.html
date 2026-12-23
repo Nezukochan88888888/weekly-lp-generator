@@ -48,6 +48,14 @@
             <input id="remember-key" type="checkbox" />
             <span>Remember on this device</span>
           </label>
+          <label class="field">
+            <span>Model (optional)</span>
+            <input name="model" placeholder="Auto - e.g. gemini-3.7-flash" spellcheck="false" />
+          </label>
+          <p class="hint">
+            Leave blank to auto-pick the best flash model, or type a model id when the
+            automatic choice is unavailable.
+          </p>
           <div class="row">
             <button id="btn-save-key" class="btn" type="button">Save &amp; test</button>
             <button id="btn-clear-key" class="btn ghost" type="button">Clear</button>
@@ -347,7 +355,7 @@
     </main>
 
     <footer class="app-footer">
-      <span>Free to use · Your API key and school details never leave your browser.</span>
+      <span>Free to use · Your API key goes only to Google, and school details stay in your browser until you generate (then they are sent to Gemini).</span>
       <a id="donate-link" class="btn ghost small" hidden>Support this project</a>
     </footer>
 
