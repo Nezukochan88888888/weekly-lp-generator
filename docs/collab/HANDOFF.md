@@ -94,3 +94,20 @@ Reviewed Antigravity's in-progress `ui/polish` diff (`css/styles.css`,
   desktop computed `display: none` for `.mobile-jump-preview`, otherwise this
   regression slips through.
 
+## Final integration verification — OpenCode — 2026-12-24
+
+- Merged `ui/polish` (`59e44a0`) fast-forward into `main`.
+- Antigravity fixed the desktop cascade bug with `.btn.mobile-jump-preview`;
+  independent browser check now reports `previewLinkDisplay: "none"` at 1440px
+  and visible only at 900/390px.
+- Final gate on `main`:
+  - `node --test` → 90/90 pass.
+  - `node build/inline.mjs` → succeeds.
+  - `node scripts/qa/responsive-a11y.mjs` → all checks pass (desktop/tablet/mobile,
+    print, reduced-motion, a11y rules, selectors, unique day ids, action
+    isolation, 0 console errors / 0 failed requests).
+  - Independent OpenCode browser check → 0 console errors, 0 failed requests;
+    sticky footer, preview jump (top 72px), print hiding, and selectors confirmed.
+- Zeroing board: Z-01 through Z-10 all `done`. Branch `main` ahead of
+  `origin/main` by 5 commits (not pushed).
+

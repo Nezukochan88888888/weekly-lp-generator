@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: Antigravity UI/polish + QA pass done (Z-01–Z-10 all done)_
+_Last updated: merged to main at 59e44a0; Z-01–Z-10 all done and verified_
 
 ## Baseline
 
@@ -21,7 +21,8 @@ _Last updated: Antigravity UI/polish + QA pass done (Z-01–Z-10 all done)_
   `prefers-reduced-motion` CSS, and added `scripts/qa/responsive-a11y.mjs`
   (real Chromium QA caught & fixed `.btn.mobile-jump-preview` cascade). All 90/90
   tests, standalone build, and 1440/900/390 + print + reduced-motion browser
-  checks pass with 0 console errors. Ready to merge `ui/polish` into `main`.
+  checks pass with 0 console errors. Merged `ui/polish` into `main` at `59e44a0`
+  and verified independently (Z-01–Z-10 complete).
 
 ## Scope decisions assumed (reversible by product owner)
 
