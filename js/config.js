@@ -22,6 +22,7 @@ export const CONFIG = {
   },
 
   ai: {
+    provider: 'gemini',
     apiBase: 'https://generativelanguage.googleapis.com/v1beta',
     // Empty string = auto-discover the best available flash model.
     defaultModel: '',
@@ -43,6 +44,120 @@ export const CONFIG = {
     paper: 'A4',
     font: 'Arial',
     bodyFontSizePt: 10,
+  },
+};
+
+/**
+ * AI provider presets. `gemini` uses the native Gemini REST client; every
+ * other preset is OpenAI-compatible (chat/completions + /models + Bearer key)
+ * and shares the same adapter. Keys are stored separately per provider id.
+ *
+ * `pick` is an ordered list of [regex, points] used to auto-pick a model when
+ * the model field is left blank. Manual model ids always win.
+ */
+export const DEFAULT_PROVIDER = 'gemini';
+
+export const PROVIDERS = {
+  gemini: {
+    id: 'gemini',
+    kind: 'gemini',
+    label: 'Google Gemini',
+    badge: '',
+    apiBase: 'https://generativelanguage.googleapis.com/v1beta',
+    keyLabel: 'Gemini API key',
+    keyPlaceholder: 'AIza...',
+    keyUrl: 'https://aistudio.google.com/apikey',
+    keyLinkLabel: 'Get a Gemini API key',
+    keyNote:
+      'Free tier available with a personal Gmail account. Your key stays in this browser and is sent only to Google. Slide illustrations default to Gemini; the free Hugging Face option is off unless you choose it in Design.',
+    modelPlaceholder: 'Auto - e.g. gemini-3.7-flash',
+    modelNote:
+      'Leave blank to auto-pick the best flash model, or type a model id when the automatic choice is unavailable.',
+    temperature: 0.7,
+    maxOutputTokens: 32768,
+  },
+  openrouter: {
+    id: 'openrouter',
+    kind: 'openai',
+    label: 'OpenRouter',
+    badge: 'Free models',
+    apiBase: 'https://openrouter.ai/api/v1',
+    keyLabel: 'OpenRouter API key',
+    keyPlaceholder: 'sk-or-v1...',
+    keyUrl: 'https://openrouter.ai/keys',
+    keyLinkLabel: 'Get an OpenRouter key',
+    keyNote:
+      'Free models have ids ending in :free; paid models use your OpenRouter credits. Your key stays in this browser and is sent only to OpenRouter.',
+    modelPlaceholder: 'Auto - prefers a free model',
+    modelNote:
+      'Leave blank to pick a free model automatically, or type any OpenRouter model id (for example deepseek/deepseek-chat:free).',
+    tokenField: 'max_tokens',
+    temperature: 0.7,
+    maxOutputTokens: 16384,
+    pick: [
+      [':free$', 40],
+      ['deepseek', 5],
+      ['qwen', 4],
+      ['llama', 3],
+      ['gpt-oss|gpt-4o-mini|gemini', 3],
+      ['mistral|gemma', 2],
+      ['r1|reasoning|thinking', -8],
+      [':extended|:beta|:thinking|:online', -5],
+    ],
+  },
+  groq: {
+    id: 'groq',
+    kind: 'openai',
+    label: 'Groq',
+    badge: 'Free tier',
+    apiBase: 'https://api.groq.com/openai/v1',
+    keyLabel: 'Groq API key',
+    keyPlaceholder: 'gsk_...',
+    keyUrl: 'https://console.groq.com/keys',
+    keyLinkLabel: 'Get a Groq key',
+    keyNote:
+      'Has a free tier with rate limits. Your key stays in this browser and is sent only to Groq.',
+    modelPlaceholder: 'Auto - e.g. openai/gpt-oss-120b',
+    modelNote:
+      'Leave blank to auto-pick the strongest general chat model, or type a model id from console.groq.com.',
+    tokenField: 'max_tokens',
+    temperature: 0.7,
+    maxOutputTokens: 16384,
+    pick: [
+      ['gpt-oss-120b', 55],
+      ['llama-3\\.3-70b-versatile', 40],
+      ['qwen.*32b', 30],
+      ['llama-3\\.1-8b-instant', 20],
+      ['70b', 5],
+      ['8b|mini|small|lite|scout|guard', -5],
+    ],
+  },
+  xai: {
+    id: 'xai',
+    kind: 'openai',
+    label: 'xAI Grok',
+    badge: 'Paid',
+    paid: true,
+    apiBase: 'https://api.x.ai/v1',
+    keyLabel: 'xAI API key',
+    keyPlaceholder: 'xai-...',
+    keyUrl: 'https://console.x.ai/',
+    keyLinkLabel: 'Get an xAI key',
+    keyNote:
+      'Paid API with no broad free tier; usage is billed to your xAI account. Your key stays in this browser and is sent only to xAI.',
+    modelPlaceholder: 'Auto - e.g. grok-4',
+    modelNote:
+      'Leave blank to auto-pick the newest general Grok model, or type a model id from console.x.ai.',
+    tokenField: 'max_tokens',
+    temperature: 0.7,
+    maxOutputTokens: 16384,
+    pick: [
+      ['^grok-4(?!.*(mini|fast|image))', 60],
+      ['^grok-4', 45],
+      ['^grok-3(?!.*mini)', 30],
+      ['^grok-3', 20],
+      ['mini|fast|image', -10],
+    ],
   },
 };
 

@@ -75,10 +75,29 @@ _Last updated: Phase 2 branches merged into `main` at `883b536`, then live QA an
   `node build/inline.mjs` writes 2871.7 KB, responsive/a11y QA and deploy
   smoke pass local + standalone, and `node scripts/bow/audit.mjs --check-urls`
   reports 49/49 HTTP 200.
+- **Multi-provider support (OpenCode):** one OpenAI-compatible adapter
+  (`js/openai.js`) plus strict-schema translator (`js/ai-schema.js`) and shared
+  client base (`js/ai-common.js`); presets for Gemini (default), OpenRouter
+  (free-model preference), Groq (free tier), and xAI Grok (marked paid);
+  per-provider key + model storage with migration of the legacy key/model to
+  Gemini; provider picker and dynamic labels/links in the API panel; provider
+  parameter in `scripts/verify-live.mjs`. `node --test` passes 120/120;
+  `node build/inline.mjs`, responsive/a11y QA, and deploy smoke (local +
+  standalone) pass; a headless-browser provider UI check with a mocked fetch
+  passed (provider switching, per-provider keys/models, reload persistence,
+  clear-key isolation, zero console errors).
+  - Live verification pending: OpenRouter, Groq, and xAI live reduced-matrix
+    runs require user-supplied API keys (`OPENROUTER_API_KEY`, `GROQ_API_KEY`,
+    `XAI_API_KEY`) and confirmation of browser CORS behavior for each provider.
+    Do not list them as live-verified until those runs pass.
 - **Blocked on humans:** Z-17 curriculum signoff + production hosting decision.
 
 ## Open needs
 
+- Live reduced-matrix verification for OpenRouter (`OPENROUTER_API_KEY`), Groq
+  (`GROQ_API_KEY`), and xAI (`XAI_API_KEY`) via
+  `node scripts/verify-live.mjs --provider=<id>`, plus browser CORS check per
+  provider.
 - For Z-11: wait for the free-tier daily reset (or use a paid key) to rerun
   the full default-model `gemini-3.8-flash` matrix and a Gemini image smoke
   (all image models currently report limit 0 on free tier). FLUX free Space

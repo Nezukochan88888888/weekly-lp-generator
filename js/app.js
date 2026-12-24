@@ -1,5 +1,5 @@
 /** App controller: form <-> state <-> AI <-> editors <-> exports. */
-import { CONFIG } from './config.js';
+import { CONFIG, PROVIDERS } from './config.js';
 import {
   state,
   persist,
@@ -8,12 +8,14 @@ import {
   clearDraft,
   exportAllData,
   importAllData,
+  switchProvider,
+  currentModel,
+  setModelForCurrent,
 } from './state.js';
 import { getTemplate, dayLabelsFor, worksheetCodesFor } from './templates.js';
 import { buildResponseSchema, buildKitSchema } from './schema.js';
 import { buildPrompt, buildKitPrompt } from './prompt.js';
-import { createAIProvider } from './ai.js';
-import { GeminiClient } from './gemini.js';
+import { createAIProvider, providerPreset } from './ai.js';
 import { blankIR, normalizeAI, normalizeKit, validateIR, worksheetSyncIssues } from './ir.js';
 import { generateSlideImages, geminiImageProvider, hfSpaceImageProvider } from './imagegen.js';
 import {
@@ -140,7 +142,7 @@ function fillInputsFromState() {
     let value;
     if (PROFILE_FIELDS.includes(name)) value = state.profile[name];
     else if (name === 'paper') value = state.settings.paper;
-    else if (name === 'model') value = state.settings.model;
+    else if (name === 'model') value = currentModel();
     else value = state.form[name];
 
     if (input.type === 'checkbox') {
@@ -151,6 +153,53 @@ function fillInputsFromState() {
   });
   $('#api-key').value = state.apiKey || '';
   $('#remember-key').checked = Boolean(state.settings.rememberKey);
+}
+
+/** Syncs the API panel (provider select, labels, links, placeholders). */
+function syncProviderUI() {
+  const providerId = state.settings.provider;
+  const preset = providerPreset(providerId);
+  const select = $('#api-provider');
+  if (select) {
+    if (!select.options.length) {
+      for (const [id, item] of Object.entries(PROVIDERS)) {
+        const option = document.createElement('option');
+        option.value = id;
+        option.textContent = item.badge ? `${item.label} (${item.badge})` : item.label;
+        select.append(option);
+      }
+    }
+    select.value = providerId;
+  }
+  const keyNote = $('#api-key-note');
+  if (keyNote) keyNote.textContent = preset.keyNote;
+  const keyLabel = $('#api-key-label');
+  if (keyLabel) keyLabel.textContent = preset.keyLabel;
+  const keyInput = $('#api-key');
+  if (keyInput) keyInput.placeholder = preset.keyPlaceholder;
+  const modelInput = $('input[name="model"]');
+  if (modelInput) modelInput.placeholder = preset.modelPlaceholder;
+  const modelNote = $('#api-model-note');
+  if (modelNote) modelNote.textContent = preset.modelNote;
+  const keyLink = $('#api-key-link');
+  if (keyLink) {
+    keyLink.href = preset.keyUrl;
+    keyLink.textContent = preset.keyLinkLabel;
+  }
+}
+
+function onProviderChange(providerId) {
+  if (state.busy || !switchProvider(providerId)) {
+    const select = $('#api-provider');
+    if (select) select.value = state.settings.provider;
+    return;
+  }
+  $('#api-key').value = state.apiKey || '';
+  const modelInput = $('input[name="model"]');
+  if (modelInput) modelInput.value = currentModel();
+  $('#api-message').textContent = '';
+  syncProviderUI();
+  updateApiStatus();
 }
 
 function syncDependentFields() {
@@ -274,6 +323,10 @@ function onFormInput(event) {
     return;
   }
   if (input.id === 'api-key') return;
+  if (input.id === 'api-provider') {
+    onProviderChange(input.value);
+    return;
+  }
   if (input.id === 'remember-key') {
     state.settings.rememberKey = input.checked;
     persist.settings();
@@ -290,8 +343,7 @@ function onFormInput(event) {
     persist.settings();
     updateToolbarState();
   } else if (name === 'model') {
-    state.settings.model = String(value || '').trim();
-    persist.settings();
+    setModelForCurrent(value);
   } else if (PROFILE_FIELDS.includes(name)) {
     state.profile[name] = value;
     persistProfileSoon();
@@ -575,9 +627,10 @@ function setBusy(busy, message = '') {
 
 async function generatePlan() {
   if (state.busy) return;
+  const preset = providerPreset(state.settings.provider);
   const key = state.apiKey.trim();
   if (!key) {
-    toast('Add your Gemini API key first.', 'error');
+    toast(`Add your ${preset.keyLabel} first.`, 'error');
     $('#api-block').open = true;
     $('#api-key').focus();
     return;
@@ -606,14 +659,18 @@ async function generatePlan() {
     worksheets: wantWorksheets,
   });
 
-  setBusy(true, 'Generating your lesson plan with Gemini… this can take a minute or two.');
+  setBusy(true, `Generating your lesson plan with ${preset.label}… this can take a minute or two.`);
   try {
-    const provider = createAIProvider({ config: CONFIG, apiKey: key, model: state.settings.model });
+    const provider = createAIProvider({
+      config: CONFIG,
+      providerId: state.settings.provider,
+      apiKey: key,
+      model: currentModel(),
+    });
     activeProvider = provider;
     const aiJson = await provider.generateJson({ system, prompt, schema });
     if (provider.model) {
-      state.settings.model = provider.model;
-      persist.settings();
+      setModelForCurrent(provider.model);
       const modelEl = $('input[name="model"]');
       if (modelEl) modelEl.value = provider.model;
     }
@@ -637,7 +694,8 @@ async function generatePlan() {
           setBusy(true, 'Illustrating the slides…');
           try {
             const imageProviders = [];
-            if (state.design.imageSource !== 'free' && key) imageProviders.push(geminiImageProvider(provider));
+            if (state.design.imageSource !== 'free' && provider.kind === 'gemini' && key)
+              imageProviders.push(geminiImageProvider(provider));
             if (state.design.imageSource !== 'gemini') imageProviders.push(hfSpaceImageProvider());
             slides = await generateSlideImages({
               providers: imageProviders,
@@ -795,9 +853,10 @@ function updateApiStatus(kind) {
 }
 
 async function saveAndTestKey() {
+  const preset = providerPreset(state.settings.provider);
   const key = $('#api-key').value.trim();
   if (!key) {
-    toast('Paste a Gemini API key first.', 'error');
+    toast(`Paste a ${preset.keyLabel} first.`, 'error');
     return;
   }
   state.apiKey = key;
@@ -808,21 +867,20 @@ async function saveAndTestKey() {
   updateApiStatus('checking');
   $('#api-message').textContent = 'Testing the key…';
   try {
-    const client = new GeminiClient({
+    const client = createAIProvider({
+      config: CONFIG,
+      providerId: state.settings.provider,
       apiKey: key,
-      model: state.settings.model,
-      apiBase: CONFIG.ai.apiBase,
-      requestTimeoutMs: CONFIG.ai.requestTimeoutMs,
+      model: currentModel(),
     });
     const models = await client.listModels();
     const model = await client.resolveModel();
-    state.settings.model = model;
-    persist.settings();
+    setModelForCurrent(model);
     const modelEl = $('input[name="model"]');
     if (modelEl) modelEl.value = model;
     updateApiStatus('ok');
     $('#api-message').textContent = `Connected. ${models.length} models available. Default model: ${model}`;
-    toast('Gemini connection works.', 'success');
+    toast(`${preset.label} connection works.`, 'success');
   } catch (error) {
     updateApiStatus('error');
     $('#api-message').textContent = error.message;
@@ -983,6 +1041,7 @@ function init() {
     link.href = CONFIG.features.donations.url;
     link.hidden = false;
   }
+  syncProviderUI();
   fillInputsFromState();
   syncDependentFields();
   bind();

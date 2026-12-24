@@ -1,5 +1,5 @@
 /**
- * Live verification matrix against the real Gemini API.
+ * Live verification matrix against a real AI provider API.
  *
  * Runs a small set of representative generations (every template, both
  * schedules, English and Filipino, quiz lengths 5/10/20, slides-only,
@@ -9,8 +9,11 @@
  * Usage:
  *   GEMINI_API_KEY=... node scripts/verify-live.mjs            # quick matrix
  *   GEMINI_API_KEY=... node scripts/verify-live.mjs dlp-daily-filipino
+ *   GROQ_API_KEY=... node scripts/verify-live.mjs --provider=groq ilaw-weekly-full
+ *   OPENROUTER_API_KEY=... node scripts/verify-live.mjs --provider=openrouter
  *
- * The key is read from the environment and never printed.
+ * Keys are read from the environment and never printed. Non-Gemini providers
+ * skip the Gemini-only image smoke case (FLUX-free still works).
  */
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -18,7 +21,7 @@ import { CONFIG } from '../js/config.js';
 import { getTemplate, dayLabelsFor } from '../js/templates.js';
 import { buildResponseSchema, buildKitSchema } from '../js/schema.js';
 import { buildPrompt, buildKitPrompt } from '../js/prompt.js';
-import { GeminiClient } from '../js/gemini.js';
+import { createAIProvider, providerPreset } from '../js/ai.js';
 import { normalizeAI, normalizeKit, validateIR, worksheetSyncIssues } from '../js/ir.js';
 import { generateSlideImages, geminiImageProvider, hfSpaceImageProvider } from '../js/imagegen.js';
 
@@ -215,31 +218,38 @@ async function runCase(client, testCase, { skipImages = false } = {}) {
     );
 
     if (testCase.images && slides.length && !skipImages) {
-      const imageStarted = Date.now();
-      const providers =
-        testCase.images === 'gemini'
-          ? [geminiImageProvider(client)]
-          : testCase.images === 'free'
-            ? [hfSpaceImageProvider()]
-            : [geminiImageProvider(client), hfSpaceImageProvider()];
-      const sample = slides.slice(0, 1);
-      let imageError = '';
-      let illustrated = 0;
-      try {
-        const withImages = await generateSlideImages({ providers, plan: ir, slides: sample });
-        illustrated = withImages.filter((slide) => String(slide?.image || '').startsWith('data:')).length;
-      } catch (error) {
-        imageError = error?.message || String(error);
-      }
-      result.imageMode = testCase.images;
-      result.imageSeconds = seconds(imageStarted);
-      result.imagesIllustrated = illustrated;
-      if (!illustrated) {
-        const message = `image ${testCase.images}: no illustration returned${imageError ? ` (${imageError})` : ''}`;
-        // The free HF Space is shared community compute; report it as a
-        // warning rather than failing the core matrix when it is asleep.
-        if (testCase.images === 'free') result.warnings.push(message);
-        else result.issues.push(message);
+      const geminiImages = client.kind === 'gemini';
+      if (testCase.images === 'gemini' && !geminiImages) {
+        result.warnings.push(`image gemini: skipped on ${client.label} (needs Google Gemini)`);
+      } else {
+        const imageStarted = Date.now();
+        const providers =
+          testCase.images === 'gemini'
+            ? [geminiImageProvider(client)]
+            : testCase.images === 'free'
+              ? [hfSpaceImageProvider()]
+              : geminiImages
+                ? [geminiImageProvider(client), hfSpaceImageProvider()]
+                : [hfSpaceImageProvider()];
+        const sample = slides.slice(0, 1);
+        let imageError = '';
+        let illustrated = 0;
+        try {
+          const withImages = await generateSlideImages({ providers, plan: ir, slides: sample });
+          illustrated = withImages.filter((slide) => String(slide?.image || '').startsWith('data:')).length;
+        } catch (error) {
+          imageError = error?.message || String(error);
+        }
+        result.imageMode = testCase.images;
+        result.imageSeconds = seconds(imageStarted);
+        result.imagesIllustrated = illustrated;
+        if (!illustrated) {
+          const message = `image ${testCase.images}: no illustration returned${imageError ? ` (${imageError})` : ''}`;
+          // The free HF Space is shared community compute; report it as a
+          // warning rather than failing the core matrix when it is asleep.
+          if (testCase.images === 'free') result.warnings.push(message);
+          else result.issues.push(message);
+        }
       }
     }
   }
@@ -252,9 +262,24 @@ async function main() {
   const rawArgs = process.argv.slice(2);
   const flags = new Set(rawArgs.filter((arg) => arg.startsWith('--')));
   const only = rawArgs.filter((arg) => !arg.startsWith('--'));
-  const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
+  const providerFlag = rawArgs.find((arg) => arg.startsWith('--provider='));
+  const providerId = (providerFlag ? providerFlag.slice('--provider='.length) : process.env.VERIFY_PROVIDER || 'gemini').trim();
+  const preset = providerPreset(providerId);
+  const keyEnv = {
+    gemini: 'GEMINI_API_KEY',
+    openrouter: 'OPENROUTER_API_KEY',
+    groq: 'GROQ_API_KEY',
+    xai: 'XAI_API_KEY',
+  }[preset.id];
+  const modelEnv = {
+    gemini: 'GEMINI_MODEL',
+    openrouter: 'OPENROUTER_MODEL',
+    groq: 'GROQ_MODEL',
+    xai: 'XAI_MODEL',
+  }[preset.id];
+  const apiKey = String(process.env[keyEnv] || '').trim();
   if (!apiKey) {
-    console.error('GEMINI_API_KEY is not set. Export a key and run again.');
+    console.error(`${keyEnv} is not set. Export a key and run again.`);
     process.exit(2);
   }
   const cases = only.length ? CASES.filter((testCase) => only.includes(testCase.id)) : CASES;
@@ -263,17 +288,19 @@ async function main() {
     process.exit(2);
   }
 
-  const client = new GeminiClient({
+  const client = createAIProvider({
+    config: CONFIG,
+    providerId: preset.id,
     apiKey,
-    model: process.env.GEMINI_MODEL || '',
-    apiBase: CONFIG.ai.apiBase,
-    // The biggest weekly generations can exceed the app's default 180s
-    // request timeout; VERIFY_TIMEOUT_MS lets a check wait longer.
-    requestTimeoutMs: Number(process.env.VERIFY_TIMEOUT_MS) || CONFIG.ai.requestTimeoutMs,
-    thinkingBudget: CONFIG.ai.thinkingBudget,
+    model: process.env[modelEnv] || process.env.VERIFY_MODEL || '',
   });
+  // The biggest weekly generations can exceed the app's default timeout;
+  // VERIFY_TIMEOUT_MS lets a check wait longer.
+  if (process.env.VERIFY_TIMEOUT_MS) {
+    client.requestTimeoutMs = Number(process.env.VERIFY_TIMEOUT_MS);
+  }
 
-  console.log('Live Gemini verification');
+  console.log(`Live ${preset.label} verification`);
   const failures = [];
   let index = 0;
   for (const testCase of cases) {

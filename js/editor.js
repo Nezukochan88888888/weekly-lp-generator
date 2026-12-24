@@ -897,7 +897,7 @@ export function renderDesignEditor(
     el(
       'span',
       null,
-      'AI-generated slide illustrations (slower, uses more Gemini quota; kept for this session only)'
+      'AI-generated slide illustrations (slower, uses image quota; kept for this session only)'
     )
   );
   wrap.append(aiCheck);
@@ -910,7 +910,7 @@ export function renderDesignEditor(
   sourceSelect.disabled = !aiEnabled;
   sourceLabel.htmlFor = sourceSelect.id;
   [
-    ['gemini', 'Gemini image model (uses your API key)'],
+    ['gemini', 'Gemini image model (needs a Google Gemini key)'],
     ['auto', 'Gemini first, then free FLUX fallback (opt-in)'],
     ['free', 'Free FLUX space only (no key, shared compute)'],
   ].forEach(([value, label]) => {
@@ -929,7 +929,7 @@ export function renderDesignEditor(
     !aiEnabled
       ? 'Turn on AI-generated slide illustrations above to choose a provider.'
       : sourceSelect.value === 'gemini'
-        ? 'If your Gemini key has no image quota, slides keep the built-in illustrations.'
+        ? 'Gemini illustrations need the Google Gemini provider selected; otherwise slides keep the built-in art.'
         : 'The FLUX option sends slide prompts to a public Hugging Face Space (shared compute, slower).'
   );
   sourceRow.append(sourceLabel, sourceSelect, sourceHint);

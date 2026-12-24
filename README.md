@@ -1,7 +1,9 @@
 # DepEd Lesson Plan Generator
 
 A free, browser-based lesson plan generator for DepEd teachers (Kindergarten to Grade 12).
-Bring your own Gemini API key (BYOK) - no accounts, no server, no subscription.
+Bring your own API key (BYOK) - no accounts, no server, no subscription. Choose
+Google Gemini (default), OpenRouter, Groq, or xAI Grok; keys and model choices are
+kept separately per provider.
 
 Generate **daily or weekly** lesson plans in **ILAW**, **DLL**, **DLP** or **4As** format,
 edit them on screen, then export print-ready **Word (.docx)** files (portrait for daily,
@@ -39,15 +41,35 @@ a **PowerPoint deck with speaker notes** and **student worksheets (WS-1…)** wi
 - Automatic Declaration of AI Use
 - Blank official form export (no AI needed)
 - Demo kit with no API key (`?demo=ilaw-weekly`)
-- Everything is stored in your browser (`localStorage`); the API key lives in
-  `sessionStorage` unless you tick "Remember on this device"
+- Multiple AI providers in the same app: **Google Gemini** (default, native API),
+  **OpenRouter** (prefers `:free` models automatically), **Groq** (free tier),
+  and **xAI Grok** (clearly marked paid). One OpenAI-compatible adapter covers the
+  last three, with strict JSON Schema structured output and graceful fallback
+  when a model only supports `json_object` or prompt-only JSON.
+- Everything is stored in your browser (`localStorage`); each provider's API key
+  lives in `sessionStorage` unless you tick "Remember on this device"
 
-## Getting your free Gemini API key
+## Getting an API key
 
-1. Open [Google AI Studio](https://aistudio.google.com/) with a personal Gmail account
-   (school `@deped.gov.ph` accounts often restrict AI Studio).
-2. Click **Create API key** and copy it.
-3. Paste it into the app and press **Save & test**.
+Pick a provider in the **AI provider & API key** panel, paste its key, and press
+**Save & test**. You can leave the model field blank to auto-pick a suitable
+model, or type a specific model id.
+
+| Provider | Cost | Where to get a key |
+| --- | --- | --- |
+| **Google Gemini** (default) | Free tier | [Google AI Studio](https://aistudio.google.com/apikey) with a personal Gmail account (school `@deped.gov.ph` accounts often restrict AI Studio) |
+| **OpenRouter** | Free models (`:free` suffix) + paid | [openrouter.ai/keys](https://openrouter.ai/keys) |
+| **Groq** | Free tier with rate limits | [console.groq.com/keys](https://console.groq.com/keys) |
+| **xAI Grok** | Paid | [console.x.ai](https://console.x.ai/) |
+
+Gemini is the only provider that also offers slide illustrations from your key.
+With OpenRouter, Groq, or xAI, slides use the optional free FLUX space (if chosen
+in Design) or the built-in illustrations. Each provider keeps its own key and
+model in this browser, so switching providers does not overwrite the others.
+
+> Live verification of OpenRouter, Groq, and xAI is pending provider API keys;
+> only providers that pass a live reduced-matrix run should be advertised as
+> verified. The shared adapter is covered by mocked-fetch unit tests.
 
 ## Run locally
 
@@ -67,13 +89,28 @@ node build/inline.mjs
 ```
 
 The standalone file works offline for editing, printing and Word export; only
-generation needs internet (for Gemini).
+generation needs internet (for the selected AI provider).
 
 ## Tests
 
 ```sh
 node --test
 ```
+
+### Live verification per provider
+
+The reduced live matrix runs against whichever provider key is exported:
+
+```sh
+GEMINI_API_KEY=... node scripts/verify-live.mjs
+OPENROUTER_API_KEY=... node scripts/verify-live.mjs --provider=openrouter
+GROQ_API_KEY=... node scripts/verify-live.mjs --provider=groq
+XAI_API_KEY=... node scripts/verify-live.mjs --provider=xai
+```
+
+Save a PASS/WARN/FAIL record before listing a provider as live-verified.
+Gemini-only image smoke cases are skipped on the other providers; the free FLUX
+image case remains available.
 
 ## Deploy
 
@@ -94,8 +131,11 @@ js/bow-data.js        bundled DepEd Budget of Work entries + sources
 js/bow.js             BOW lookup, subject matching, formatting
 js/schema.js          template -> Gemini responseSchema (plan and kit)
 js/prompt.js          DepEd system prompts (plan phase, kit phase)
-js/gemini.js          Gemini REST client (retry, model discovery, errors)
-js/ai.js              AI provider seam (BYOK now, powered mode later)
+js/ai-common.js       shared AIError, loose JSON parsing, retry/cancel/timeout base
+js/ai-schema.js       Gemini responseSchema -> strict OpenAI JSON Schema
+js/gemini.js          native Gemini REST client (retry, model discovery, images)
+js/openai.js          OpenAI-compatible client (OpenRouter, Groq, xAI, ...)
+js/ai.js              AI provider factory (BYOK now, powered mode later)
 js/ir.js              AI JSON -> LessonPlan IR + kit normalization + WS sync check
 js/design.js          theme presets, accent override, slide layout helpers
 js/illustrations.js   built-in SVG illustration pack + subject matching
@@ -138,10 +178,11 @@ standalone build, and the tests read the same local entries.
 
 ## Privacy
 
-- Your Gemini API key is only sent to Google's Gemini API, as a request header
-  (never in the URL).
+- Your API key is only sent to the AI provider you selected (Gemini, OpenRouter,
+  Groq, or xAI), as a request header (never in the URL). Each provider's key is
+  stored separately in this browser.
 - When you generate, the lesson details you entered - including school metadata,
-  BOW text and the generated prompts - are sent to Google's Gemini API.
+  BOW text and the generated prompts - are sent to that selected provider's API.
 - The optional free illustration provider sends slide prompts to a public,
   shared Hugging Face Space. Keep the built-in art or Gemini image option if
   that is not acceptable.

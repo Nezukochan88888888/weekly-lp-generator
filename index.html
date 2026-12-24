@@ -6,7 +6,7 @@
     <title>DepEd Lesson Plan Generator</title>
     <meta
       name="description"
-      content="Free lesson plan generator for DepEd teachers (Kinder to Grade 12): ILAW, DLL, DLP and 4As formats with Word export. Bring your own Gemini API key."
+      content="Free lesson plan generator for DepEd teachers (Kinder to Grade 12): ILAW, DLL, DLP and 4As formats with Word export. Bring your own AI API key."
     />
     <link rel="stylesheet" href="css/styles.css" />
     <link
@@ -32,16 +32,20 @@
       <aside class="panel form-panel" id="form-panel">
         <details class="form-block" id="api-block">
           <summary>
-            <span>Gemini API key</span>
+            <span id="api-summary-title">AI provider &amp; API key</span>
             <span class="summary-note" id="api-summary-note">Required to generate</span>
           </summary>
-          <p class="hint">
+          <p class="hint" id="api-key-note">
             Get a free key from <strong>Google AI Studio</strong> using a personal Gmail account.
-            Your key stays in this browser and is only sent to Google.
-            Slide illustrations default to Gemini; the free Hugging Face option is off unless you choose it in Design.
+            Your key stays in this browser and is only sent to Google. Slide illustrations default
+            to Gemini; the free Hugging Face option is off unless you choose it in Design.
           </p>
           <label class="field">
-            <span>API key</span>
+            <span>AI provider</span>
+            <select id="api-provider" aria-label="AI provider"></select>
+          </label>
+          <label class="field">
+            <span id="api-key-label">Gemini API key</span>
             <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="AIza..." />
           </label>
           <label class="check">
@@ -52,9 +56,18 @@
             <span>Model (optional)</span>
             <input name="model" placeholder="Auto - e.g. gemini-3.7-flash" spellcheck="false" />
           </label>
-          <p class="hint">
+          <p class="hint" id="api-model-note">
             Leave blank to auto-pick the best flash model, or type a model id when the
             automatic choice is unavailable.
+          </p>
+          <p class="hint">
+            <a
+              id="api-key-link"
+              href="https://aistudio.google.com/apikey"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Get a Gemini API key</a
+            >
           </p>
           <div class="row">
             <button id="btn-save-key" class="btn" type="button">Save &amp; test</button>
@@ -356,7 +369,8 @@
             <div class="empty-mark" aria-hidden="true">LP</div>
             <h2>Start with a topic and a competency</h2>
             <p>
-              Fill in the lesson details, add your free Gemini API key, then press
+              Fill in the lesson details, add an AI provider API key (Gemini, OpenRouter, Groq or
+              xAI), then press
               <strong>Generate kit</strong>. You get a lesson plan, a slide deck with speaker notes,
               and student worksheets — all synchronized. You can also create a blank official form
               and fill it in yourself.
@@ -364,7 +378,7 @@
             <ul class="empty-list">
               <li>Review and edit every generated section before printing.</li>
               <li>Weekly plans export landscape; daily plans portrait.</li>
-              <li>Drafts stay in this browser; lesson details are sent to Gemini only when you generate.</li>
+              <li>Drafts stay in this browser; lesson details go only to your chosen AI provider when you generate.</li>
             </ul>
           </div>
         </div>
@@ -384,7 +398,7 @@
     </main>
 
     <footer class="app-footer">
-      <span>Free to use · Your API key goes only to Google, and school details stay in your browser until you generate (then they are sent to Gemini).</span>
+      <span>Free to use · Your API key goes only to the AI provider you choose, and school details stay in your browser until you generate (then they are sent to that provider).</span>
       <a id="donate-link" class="btn ghost small" hidden>Support this project</a>
     </footer>
 

@@ -2,14 +2,28 @@
  * App state + persistence.
  *
  * localStorage holds: profile, settings, last form values, current draft.
- * The API key lives in sessionStorage unless "remember" is checked.
+ * API keys are kept per provider in sessionStorage unless "remember" is
+ * checked, in which case they go to localStorage.
  */
-import { CONFIG } from './config.js';
+import { CONFIG, DEFAULT_PROVIDER, PROVIDERS } from './config.js';
 import { DEFAULT_DESIGN, normalizeDesign } from './design.js';
 import { LocalStorageAdapter, KeyStore } from './storage.js';
 
 const stateStore = new LocalStorageAdapter(CONFIG.storage.prefix);
-const apiKeyStore = new KeyStore(CONFIG.storage.prefix + 'apiKey');
+const keyStores = new Map();
+
+/**
+ * Each provider gets its own key slot. Gemini keeps the legacy slot name so
+ * keys saved before multi-provider support carry over with no migration.
+ */
+function keyStoreFor(providerId) {
+  const id = PROVIDERS[providerId] ? providerId : DEFAULT_PROVIDER;
+  if (!keyStores.has(id)) {
+    const storageKey = CONFIG.storage.prefix + (id === DEFAULT_PROVIDER ? 'apiKey' : `apiKey.${id}`);
+    keyStores.set(id, new KeyStore(storageKey));
+  }
+  return keyStores.get(id);
+}
 
 export const DEFAULT_PROFILE = {
   region: '',
@@ -26,17 +40,44 @@ export const DEFAULT_PROFILE = {
 };
 
 export const DEFAULT_SETTINGS = {
-  model: '',
+  provider: DEFAULT_PROVIDER,
+  models: {},
   paper: CONFIG.export.paper,
   rememberKey: false,
 };
 
+/**
+ * Normalizes persisted settings and migrates the old single `model` field
+ * into `models.gemini`, so existing browsers upgrade cleanly.
+ */
+export function normalizeSettings(raw = {}) {
+  const input = raw && typeof raw === 'object' ? raw : {};
+  const provider = PROVIDERS[input.provider] ? input.provider : DEFAULT_PROVIDER;
+  const models = {};
+  if (input.models && typeof input.models === 'object') {
+    for (const [id, value] of Object.entries(input.models)) {
+      if (PROVIDERS[id] && typeof value === 'string' && value.trim()) models[id] = value.trim();
+    }
+  }
+  if (typeof input.model === 'string' && input.model.trim() && !models[DEFAULT_PROVIDER]) {
+    models[DEFAULT_PROVIDER] = input.model.trim();
+  }
+  return {
+    provider,
+    models,
+    paper: input.paper || CONFIG.export.paper,
+    rememberKey: Boolean(input.rememberKey),
+  };
+}
+
+const initialSettings = normalizeSettings(stateStore.get('settings', {}));
+
 export const state = {
   profile: { ...DEFAULT_PROFILE, ...stateStore.get('profile', {}) },
-  settings: { ...DEFAULT_SETTINGS, ...stateStore.get('settings', {}) },
+  settings: initialSettings,
   form: stateStore.get('form', {}),
   design: normalizeDesign({ ...DEFAULT_DESIGN, ...stateStore.get('design', {}) }),
-  apiKey: apiKeyStore.load(),
+  apiKey: keyStoreFor(initialSettings.provider).load(),
   ir: null,
   slides: [],
   worksheets: [],
@@ -57,13 +98,40 @@ export const persist = {
     stateStore.set('design', state.design);
   },
   key() {
-    apiKeyStore.save(state.apiKey.trim(), state.settings.rememberKey);
+    keyStoreFor(state.settings.provider).save(state.apiKey.trim(), state.settings.rememberKey);
   },
   clearKey() {
-    apiKeyStore.clear();
+    keyStoreFor(state.settings.provider).clear();
     state.apiKey = '';
   },
 };
+
+/** Model override for the active provider ('' means auto-pick). */
+export function currentModel() {
+  return state.settings.models[state.settings.provider] || '';
+}
+
+export function setModelForCurrent(value) {
+  const model = String(value || '').trim();
+  if (model) state.settings.models[state.settings.provider] = model;
+  else delete state.settings.models[state.settings.provider];
+  persist.settings();
+}
+
+/**
+ * Switch the active provider, stashing the current key and loading the target
+ * provider's saved key. Returns false for unknown ids or the same provider.
+ */
+export function switchProvider(providerId) {
+  if (!PROVIDERS[providerId] || providerId === state.settings.provider) return false;
+  if (state.apiKey.trim()) {
+    keyStoreFor(state.settings.provider).save(state.apiKey.trim(), state.settings.rememberKey);
+  }
+  state.settings.provider = providerId;
+  state.apiKey = keyStoreFor(providerId).load();
+  persist.settings();
+  return true;
+}
 
 export function saveDraft(ir) {
   if (ir) stateStore.set('draft', ir);
@@ -83,7 +151,7 @@ export function exportAllData() {
     version: CONFIG.version,
     exportedAt: new Date().toISOString(),
     profile: state.profile,
-    settings: { ...state.settings, model: state.settings.model },
+    settings: { ...state.settings, models: { ...state.settings.models } },
     form: state.form,
     design: state.design,
     draft: state.ir,
@@ -108,7 +176,8 @@ export function importAllData(data) {
   }
   if (data.settings) {
     const { rememberKey, ...safe } = data.settings;
-    state.settings = { ...state.settings, ...safe };
+    state.settings = normalizeSettings({ ...state.settings, ...safe });
+    state.apiKey = keyStoreFor(state.settings.provider).load();
     persist.settings();
   }
   if (data.design) {
