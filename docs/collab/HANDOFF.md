@@ -172,5 +172,75 @@ Reviewed Antigravity's in-progress `ui/polish` diff (`css/styles.css`,
 - Open questions: valid Gemini key (Z-11); hosted URL (Z-14); human
   curriculum reviewer (Z-17).
 
+## Antigravity Phase 2 UI/release QA handoff — 2026-12-24
+
+- Branch `ui/release-clarity` from OpenCode base `f9e14a9`; implementation
+  commit `1fb762f` (`feat(ui): add BOW/AI review notes and phase 2 deploy smoke`)
+  plus this docs/board update commit on top.
+- Files touched: `index.html`, `css/styles.css`,
+  `scripts/qa/responsive-a11y.mjs`, `scripts/qa/deploy-smoke.mjs` (new),
+  `scripts/qa/live-generation.mjs`, `docs/collab/ISSUES.md`,
+  `docs/collab/STATUS.md`, `docs/collab/HANDOFF.md`.
+- Changed:
+  - **Z-13 UI/markup/CSS:** added static `#bow-review-note` inside
+    `#bow-picker` stating bundled BOW entries are a drafting reference only,
+    require curriculum/code/competency/unpacked-target verification against the
+    official DepEd source and school's current curriculum, and may mix
+    MATATAG/MELCs/K-12/unspecified sources. Added persistent `#ai-review-note`
+    immediately before `.form-actions` stating generated plans/slides/worksheets
+    are drafting aids requiring teacher verification of competency codes,
+    standards, curriculum alignment, and answer keys. Styled both with
+    `.review-note` (amber warning card, 12px/1.5, wrapped, responsive margins)
+    and hid them in print. All preserved selectors/hooks and `.kit-add-btn`
+    unchanged.
+  - **Z-14:** added dependency-free Chromium/CDP `scripts/qa/deploy-smoke.mjs`.
+    No-URL mode runs `build/inline.mjs`, serves the local site on an ephemeral
+    port, and verifies local served site + standalone `file://`
+    (`dist/deped-lesson-plan.html`): assets/vendors, demo kit,
+    plan/slides/worksheets render and tab counts, review notes, real downloads
+    of plan `.docx` / slides `.pptx` / worksheets `.docx`, print media hides
+    chrome/notes and keeps plan visible, no horizontal overflow at 1440/390,
+    0 console errors / 0 failed requests. Optional `QA_BASE_URL` env or first
+    URL arg verifies a hosted target only.
+  - **Z-11 browser:** updated `scripts/qa/live-generation.mjs` to verify key
+    save/test state/message (key scrubbed, never logged), generation
+    completion, plan rows/day headers, slide/worksheet tab counts vs cards, and
+    conditional plan/slides/worksheets downloads with filename/bytes/failure;
+    returns structured `{ok, issues, apiStatus, generation, exports}`; still
+    requires `GEMINI_API_KEY`.
+  - **QA harness:** `scripts/qa/responsive-a11y.mjs` extended to verify both
+    review notes are visible/readable and fit parents at 1440/900/390 and
+    hidden in print, plus polling wait for demo render (removed slow-load
+    flake).
+- Verification on `1fb762f`:
+  - `node --test` → 97/97 pass (0 fail).
+  - `node build/inline.mjs` → wrote `dist/deped-lesson-plan.html` (2870.4 KB).
+  - `node scripts/qa/responsive-a11y.mjs` → all PASS: desktop-1440,
+    css-a11y-rules, tablet-900, mobile-390, print-media, reduced-motion,
+    0 console errors / 0 failed requests; both notes visible `display:block`,
+    12px, `fitsParent:true`, overflow 0 at all widths; print `stillVisible:[]`.
+  - `node scripts/qa/deploy-smoke.mjs` → all PASS for `build-standalone`,
+    `local-site`, and `standalone`: demo 14 plan rows / 13 slides /
+    4 worksheets, downloads `.docx` ~14.7 KB / `.pptx` ~350.2 KB / `.docx`
+    ~10.7 KB, overflow 0 at 1440 & 390, 0 console errors / 0 failed requests.
+  - Hosted mode check:
+    `QA_BASE_URL=http://127.0.0.1:4173/ node scripts/qa/deploy-smoke.mjs`
+    against local `node scripts/serve.mjs` → all hosted checks PASS.
+  - `node --check scripts/qa/live-generation.mjs` (also deploy-smoke and
+    responsive-a11y) → PASS.
+  - `git diff --check` → clean.
+- Not run / blocked:
+  - Live Gemini browser flow was NOT run; env `GEMINI_API_KEY` is rejected by
+    Google (known invalid). Needs a valid key; run `node
+    C:\Users\Shishou143\.claude\skills\browser-automation\browser.mjs
+    http://localhost:4173 --script ./scripts/qa/live-generation.mjs`.
+  - Real hosted deployment URL for Z-14 not supplied; optional.
+- Open questions / for OpenCode:
+  - No changes needed in `js/*`, `test/*`, `scripts/bow/*`,
+    `scripts/verify-live.mjs`, `.gitignore`, `docs/bow/*`, or `package.json`
+    from my side.
+  - For Z-16 merge gate: merge `ui/release-clarity` with `fix/release-verify`
+    and rerun full gate; Z-11 live evidence still awaits a valid key.
+
 
 
