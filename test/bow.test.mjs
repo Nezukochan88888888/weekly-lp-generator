@@ -2,12 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BOW_ENTRIES, BOW_SOURCES } from '../js/bow-data.js';
 import {
+  bowCoverageFor,
+  bowCoverageNote,
   bowCurriculaFor,
   bowEntriesFor,
   bowEntryById,
   bowEntryCurriculum,
   bowEntryLabel,
   bowEntryMatches,
+  bowEntryNote,
   bowPeriodsFor,
   bowSource,
   formatBowEntry,
@@ -116,6 +119,55 @@ test('BOW entry search matches competency, code, week and targets', () => {
   assert.ok(bowEntryMatches(bowEntryById('eng7-q2-week1'), 'en7lit'));
   assert.ok(bowEntryMatches(bowEntryById('sci10-q3-protein-synthesis'), 'transcription'));
   assert.ok(!bowEntryMatches(permutation, 'photosynthesis'));
+});
+
+test('coverage reports bundled counts, curricula and empty-target gaps', () => {
+  const science10 = bowCoverageFor({ grade: '10', subject: 'Science' });
+  assert.ok(science10.entries > 0);
+  assert.ok(science10.sources > 0);
+  assert.ok(science10.curricula.includes('MATATAG'));
+  assert.ok(science10.curricula.includes('MELCs'));
+  assert.ok(science10.emptyTargetEntries <= science10.entries);
+
+  const filipino7 = bowCoverageFor({ grade: '7', subject: 'Filipino' });
+  assert.ok(filipino7.entries > 0);
+  assert.ok(filipino7.curricula.length > 0);
+
+  const missing = bowCoverageFor({ grade: '12', subject: 'Science' });
+  assert.deepEqual(missing, {
+    entries: 0,
+    sources: 0,
+    curricula: [],
+    emptyTargetEntries: 0,
+  });
+});
+
+test('BOW coverage and source notes disclose gaps and require verification', () => {
+  const noSubject = bowCoverageNote({ grade: '7', subject: '' });
+  assert.match(noSubject, /Choose a subject/);
+  assert.match(noSubject, /drafting reference only/i);
+
+  const missing = bowCoverageNote({ grade: '12', subject: 'Science' });
+  assert.match(missing, /No bundled BOW/);
+  assert.match(missing, /verify it against the official source/i);
+
+  const math10 = bowCoverageNote({ grade: '10', subject: 'Mathematics' });
+  assert.match(math10, /bundled BOW entries/);
+  assert.match(math10, /Curricula bundled: MATATAG, MELCs/);
+  assert.match(math10, /no unpacked targets/);
+  assert.match(math10, /Drafting reference only/);
+
+  const withTargets = bowEntryNote(bowEntryById('sci10-q3-protein-synthesis'));
+  assert.match(withTargets, /Bundled from Department of Education/);
+  assert.match(withTargets, /MELCs/);
+  assert.match(withTargets, /unpacked targets? bundled/);
+  assert.match(withTargets, /Drafting reference only/);
+
+  const noTargetsEntry = bowEntryById('math10-q3-week1-permutations');
+  if (noTargetsEntry.targets.length === 0) {
+    assert.match(bowEntryNote(noTargetsEntry), /No unpacked targets are bundled/);
+  }
+  assert.equal(bowEntryNote(null), '');
 });
 
 test('formatted BOW entry carries the competency, targets and source', () => {

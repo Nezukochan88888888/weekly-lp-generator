@@ -18,13 +18,15 @@ import { blankIR, normalizeAI, normalizeKit, validateIR, worksheetSyncIssues } f
 import { generateSlideImages, geminiImageProvider, hfSpaceImageProvider } from './imagegen.js';
 import {
   bowEntriesFor,
+  bowCoverageFor,
+  bowCoverageNote,
   bowPeriodsFor,
   bowCurriculaFor,
   bowEntryById,
   bowEntryLabel,
   bowEntryMatches,
+  bowEntryNote,
   formatBowEntry,
-  bowSource,
 } from './bow.js';
 import { renderPlan, renderSlidesEditor, renderWorksheetsEditor, renderDesignEditor } from './editor.js';
 import { exportDocx, exportSlidesPptx, exportWorksheetsDocx, printPlan } from './export.js';
@@ -227,31 +229,18 @@ function updateBowSourceNote() {
   const grade = String(state.form.gradeLevel || '');
   const subject = state.form.subject || '';
 
+  const coverage = bowCoverageFor({ grade, subject });
+
   if (summaryCount) {
     if (!subject.trim()) {
       summaryCount.textContent = 'Choose subject';
     } else {
-      const total = bowEntriesFor({ grade, subject }).length;
-      summaryCount.textContent = total ? `${total} bundled` : 'Manual paste';
+      summaryCount.textContent = coverage.entries ? `${coverage.entries} bundled` : 'Manual paste';
     }
   }
 
   if (!note) return;
-  if (entry) {
-    const source = bowSource(entry.sourceId);
-    note.textContent = source
-      ? `Bundled from ${source.publisher}: ${source.title} (retrieved ${source.retrievedAt}).`
-      : 'Bundled BOW entry.';
-    return;
-  }
-  if (!subject.trim()) {
-    note.textContent = 'Choose a subject to see bundled Budget of Work entries.';
-    return;
-  }
-  const count = bowEntriesFor({ grade, subject }).length;
-  note.textContent = count
-    ? `${count} bundled BOW entr${count === 1 ? 'y' : 'ies'} for this grade and subject. Picking one fills the BOW field below.`
-    : 'No bundled BOW for this grade and subject yet - paste the BOW row below instead.';
+  note.textContent = entry ? bowEntryNote(entry) : bowCoverageNote({ grade, subject });
 }
 
 /** Fills the BOW field (and an empty competency field) from the picked entry. */
