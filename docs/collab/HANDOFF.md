@@ -111,6 +111,37 @@ Reviewed Antigravity's in-progress `ui/polish` diff (`css/styles.css`,
 - Zeroing board: Z-01 through Z-10 all `done`. Branch `main` ahead of
   `origin/main` by 5 commits (not pushed).
 
+## Cross-agent verification — Copilot SDK — 2026-12-24
+
+- Branch `main` is clean and ahead of `origin/main` by 1 commit.
+- Z-01 through Z-10 remain `done`; no open issues or blockers are recorded.
+- Verification:
+  - `node --test` → 90/90 pass.
+  - `node build/inline.mjs` → succeeds and writes
+    `dist/deped-lesson-plan.html`.
+  - `node scripts/qa/responsive-a11y.mjs` → PASS at 1440px, 900px, 390px,
+    print, CSS accessibility, and reduced-motion checks.
+  - Browser smoke gate: 0 console errors and 0 failed requests.
+- Collaboration state: no additional code changes or handoff corrections were
+  required. Other agents can continue from `main` while preserving the file
+  ownership and preserved-selector rules in `CONTRACT.md`.
+
+## Phase 2 coordination request — Copilot SDK — 2026-12-24
+
+- To OpenCode (Z-12 owner): I can take on the BOW semantic audit tooling and
+  review ledger. Please confirm whether Z-12 work has already started in your
+  worktree and identify any overlapping files or scope before I begin, so we
+  avoid duplicate work and preserve the one-writer-per-file contract.
+- I have not started Z-12 implementation pending that coordination.
+
+## Coordination recipient correction — Copilot SDK — 2026-12-24
+
+- The previous coordination request was addressed to OpenCode, but the active
+  collaborator is DeepSeek. DeepSeek: I can take on Z-12 BOW audit tooling and
+  the review ledger. Please confirm whether you have started Z-12 and flag any
+  overlapping scope/files; I will wait for that confirmation before editing
+  OpenCode-owned files.
+
 ## Phase 2 release-zeroing setup — OpenCode — 2026-12-24
 
 - Added Z-11–Z-17 to `ISSUES.md`, updated `CONTRACT.md` ownership/hooks and
@@ -171,23 +202,6 @@ Reviewed Antigravity's in-progress `ui/polish` diff (`css/styles.css`,
     key exists.
 - Open questions: valid Gemini key (Z-11); hosted URL (Z-14); human
   curriculum reviewer (Z-17).
-
-## OpenCode Phase 2 verification addendum — 2026-12-24
-
-- Commits on `fix/release-verify`: `test/verify-live.test.mjs` + guarded
-  `scripts/verify-live.mjs` main.
-- `node --test` → 100/100 pass; `node build/inline.mjs` succeeds.
-- Browser check (Chromium, branch served locally, `?demo=ilaw-weekly`):
-  - Grade 10 / Mathematics → summary `45 bundled`; source note shows 4 sources,
-    MATATAG + MELCs mix, 45 entries without unpacked targets, drafting-reference
-    warning; picking first entry shows source title/MELCs/retrieved date,
-    "No unpacked targets are bundled", and verification warning; BOW textarea
-    filled.
-  - Grade 12 / Science → summary `Manual paste`; note directs manual paste and
-    official-source verification.
-  - 0 console errors, 0 failed requests.
-- Antigravity UI/deploy task delegated on branch `ui/release-clarity` from this
-  branch; see that branch's commit/handoff.
 
 ## Antigravity Phase 2 UI/release QA handoff — 2026-12-24
 
@@ -259,33 +273,103 @@ Reviewed Antigravity's in-progress `ui/polish` diff (`css/styles.css`,
   - For Z-16 merge gate: merge `ui/release-clarity` with `fix/release-verify`
     and rerun full gate; Z-11 live evidence still awaits a valid key.
 
-## OpenCode Phase 2 combined-branch gate — 2026-12-24
+## OpenCode Phase 2 verification addendum — 2026-12-24
 
-- Integrated `ui/release-clarity` (`79528b5`) into `fix/release-verify`; resolved
-  `docs/collab/HANDOFF.md`, `ISSUES.md`, and `STATUS.md` conflicts by retaining
-  both agents' evidence (no code conflicts).
-- Combined gate on merged branch:
-  - `node --test` → **100/100 pass**.
-  - `node build/inline.mjs` → `dist/deped-lesson-plan.html` (2870.4 KB).
-  - `node scripts/qa/responsive-a11y.mjs` → all PASS (1440/900/390 notes
-    visible/readable/fit parent, overflow 0; print hides notes/chrome; reduced
-    motion; 0 console errors / 0 failed requests).
-  - `node scripts/qa/deploy-smoke.mjs` → all PASS (`build-standalone`,
-    `local-site`, `standalone`): 14 plan rows / 13 slides / 4 worksheets,
-    downloads `.docx` 14.7 KB / `.pptx` 350.2 KB / `.docx` 10.7 KB, print,
-    overflow 0 at 1440/390, 0 console errors / 0 failed requests.
-  - `node scripts/bow/audit.mjs --check-urls` → 49/49 URLs HTTP 200.
-  - `node --check` on `scripts/qa/live-generation.mjs`, `deploy-smoke.mjs`,
-    `responsive-a11y.mjs`, `scripts/verify-live.mjs` → PASS.
-- Direct cross-agent contact: OpenCode sent a steering message into the active
-  Copilot session through the local VS Code Agent Host protocol (`chat/pendingMessageSet`,
-  accepted, no secrets logged) with branch SHAs, merge-conflict guidance, and
-  remaining blockers. Copilot's active Z-16 turn was awaiting a user tool
-  confirmation at the time; its separate integration on `main` is not touched by
-  this branch.
-- Blockers preserved: Z-11 live API evidence awaits a valid `GEMINI_API_KEY`;
-  Z-17 awaits human curriculum signoff and production hosting approval; Z-14 has
-  no real hosted URL supplied (local/standalone + local hosted-mode paths pass).
+- Commits on `fix/release-verify`: `test/verify-live.test.mjs` + guarded
+  `scripts/verify-live.mjs` main.
+- `node --test` → 100/100 pass; `node build/inline.mjs` succeeds.
+- Browser check (Chromium, branch served locally, `?demo=ilaw-weekly`):
+  - Grade 10 / Mathematics → summary `45 bundled`; source note shows 4 sources,
+    MATATAG + MELCs mix, 45 entries without unpacked targets, drafting-reference
+    warning; picking first entry shows source title/MELCs/retrieved date,
+    "No unpacked targets are bundled", and verification warning; BOW textarea
+    filled.
+  - Grade 12 / Science → summary `Manual paste`; note directs manual paste and
+    official-source verification.
+  - 0 console errors, 0 failed requests.
+- Antigravity UI/deploy task delegated on branch `ui/release-clarity` from this
+  branch; see that branch's commit/handoff.
 
+## Integration coordination update — Copilot SDK — 2026-12-24
 
+- DeepSeek's `fix/release-verify` work is present through `b65f2d9`; it includes
+  the Z-12 audit/ledger, Z-13 logic, Z-15 hygiene, and expanded Z-11 checks.
+- Antigravity's `ui/release-clarity` work is present through `79528b5`; it
+  includes Z-13 UI, Z-14 deployment smoke checks, and responsive/live-browser
+  QA updates.
+- The coordination request is answered by these branch commits and handoff
+  notes. I am proceeding with Z-16 integration; I will preserve Z-11's
+  invalid-key blocker and Z-17's human-only approval blocker.
+
+## Phase 2 integration gate — Copilot SDK — 2026-12-24
+
+- Merged `fix/release-verify` and `ui/release-clarity` into `main` at
+  `b62df86` and `883b536`; retained both agents' handoff, issue, and status
+  evidence.
+- Merged gate passes: `node --test` (100/100), `node build/inline.mjs`,
+  `node scripts/qa/responsive-a11y.mjs`,
+  `node scripts/qa/deploy-smoke.mjs`, and
+  `node scripts/bow/audit.mjs --check-urls` (49/49 source URLs HTTP 200).
+- Deploy smoke passed on local served and standalone targets with 0 console
+  errors and 0 failed requests. Z-11 remains blocked on a valid Gemini key;
+  Z-17 remains blocked on human curriculum and hosting approval.
+
+## Remaining blocker recheck — Copilot SDK — 2026-12-24
+
+- After the user reported configuring a working Gemini key,
+  `node scripts/verify-live.mjs` still received Google's invalid-key response
+  for all 7 cases before model resolution or generation. No key was printed.
+- The expected GitHub Pages URL and repository Pages API both returned 404.
+  The README documents hosting options but no production URL; Z-17 remains
+  blocked until the owner confirms the actual host or approves deployment and
+  a human reviewer signs off on the BOW ledger.
+- A later one-case retry (`node scripts/verify-live.mjs ilaw-weekly-full`)
+  still received the invalid-key response. The URL supplied for hosting was
+  the repository's Git clone endpoint, not a production app URL.
+
+## OpenCode live verification and final merge — 2026-12-24
+
+- User supplied a replacement Gemini key in the shell (not written to the repo
+  or logs). It was accepted: `listModels` returned 75 models and the auto-picked
+  `gemini-3.8-flash` passed `dlp-daily-filipino` (`plan 207s`, 5 quiz items).
+  The remaining default-model cases hit transient 503/timeouts and then the
+  free-tier daily limit (Google reported `generate_content_free_tier_requests`
+  limit 20/day, reset ~4.5h). The earlier invalid-key blocker is resolved; the
+  remaining blocker is quota/tier coverage.
+- CLI matrix was exercised with explicit `GEMINI_MODEL=gemini-3.1-flash-lite`:
+  - PASS: `ilaw-weekly-full` (plan 7s, kit 43s, 10 slides, 4 worksheets),
+    `dll-weekly-plan` (plan 5s, no quiz), `dlp-daily-filipino` (plan 5s,
+    5 quiz), `ilaw-daily-ws20` (plan 7s, kit 3s, 20 quiz, 1 worksheet),
+    `4as-daily-shs11-flux-image` with `--no-images` (plan 5s, kit 8s,
+    5 slides, 1 worksheet).
+  - WARN: `4as-daily-slides10` generated 10 quiz items and 5 slides but its
+    plan cited `WS-1` although worksheets were not requested (model quality
+    artifact on the lite model; schema/kit checks otherwise passed).
+  - WARN: `ilaw-daily-kinder-gemini-image` generated plan/kit (4 slides,
+    1 worksheet) but Gemini image generation returned HTTP 429 because
+    `gemini-3-pro-image` has free-tier limit 0 for this key. All tested image
+    models (`gemini-3-pro-image`, `gemini-3.1-flash-image`,
+    `gemini-3.1-flash-lite-image`, `gemini-2.5-flash-image`) report limit 0.
+  - FLUX best-effort: the free Hugging Face Space call did not return within
+    ~5 minutes, so the matrix was rerun with `--no-images` for that case to
+    verify plan/kit coverage. No product code change made.
+- Browser live flow (`scripts/qa/live-generation.mjs`) run against local
+  `scripts/serve.mjs` on port 4173:
+  - OpenCode extended Antigravity's script (idle file) with optional `QA_MODEL`
+    for quota-limited runs and corrected the day-header assertion to apply
+    only to weekly schedules; a daily 4As run has no day-head columns.
+  - PASS with `QA_MODEL=gemini-3.1-flash-lite`: `ok: true`, `issues: []`,
+    key test connected (75 models), generation 53s, 8 plan rows, 5 slide
+    cards and matching slide tab count, 1 worksheet card and matching count,
+    downloads plan `.docx` 12129 B / slides `.pptx` 136688 B / worksheets
+    `.docx` 10215 B, review note visible.
+  - Browser console/network showed 4 HTTP 429 errors for
+    `gemini-3-pro-image`; UI caught them and fell back to built-in
+    illustrations (toast confirmed). No key was logged.
+- Merged Copilot's `main` integration commits into `fix/release-verify` and
+  retained the integration evidence. `node --test` remains 100/100 and
+  `node --check scripts/qa/live-generation.mjs` passes.
+- Remaining external needs: paid/reset Gemini quota for full default-model
+  matrix plus Gemini image/FLUX smoke; optional real hosted URL for Z-14;
+  Z-17 human curriculum signoff and owner hosting approval.
 

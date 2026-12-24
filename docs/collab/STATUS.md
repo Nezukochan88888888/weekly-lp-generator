@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: Phase 2 branches integrated on `fix/release-verify` (`ui/release-clarity` merged); combined gate passes (100/100 tests). Live Gemini evidence still blocked on a valid key; Copilot's `main` integration was awaiting a user tool confirmation._
+_Last updated: Phase 2 branches merged into `main` at `883b536` (Z-16 gate passes). A user-supplied Gemini key was accepted and live CLI/browser QA ran: 1/7 default-model case passed before free-tier quota exhaustion, the full matrix was exercised on `gemini-3.1-flash-lite` (5 PASS, 2 WARN), and the browser live flow passed. Gemini image models have free-tier quota 0 and FLUX Space was unresponsive; Z-11 and Z-17 remain blocked on external quotas/approvals._
 
 ## Baseline
 
@@ -19,49 +19,70 @@ _Last updated: Phase 2 branches integrated on `fix/release-verify` (`ui/release-
     empty-target caveat, and verification warning.
   - Z-15 done: generated `tools and examples/output/` ignored and sample deck
     untracked. BOW monolith split deferred (low-priority/content-risk).
-  - Z-11 blocked: expanded `scripts/verify-live.mjs` (7 cases incl. Kinder,
-    SHS, English/Filipino, quiz 0/5/10/20, all kit combos, Gemini image smoke
-    and best-effort FLUX smoke) guarded by `test/verify-live.test.mjs`; env
-    `GEMINI_API_KEY` is rejected as invalid before any case runs. Needs a valid
-    key to complete live evidence.
-- **Antigravity (`ui/release-clarity`, merged into `fix/release-verify`):**
+  - Z-11 blocked on external Gemini quotas (key now accepted, not invalid):
+    expanded `scripts/verify-live.mjs` (7 cases incl. Kinder, SHS,
+    English/Filipino, quiz 0/5/10/20, all kit combos, Gemini image smoke and
+    best-effort FLUX smoke) guarded by `test/verify-live.test.mjs`.
+    - Default auto-discovered model `gemini-3.8-flash`: `dlp-daily-filipino`
+      PASS (plan 207s, 5 quiz items); other cases hit transient 503/timeout
+      and then Google free-tier quota exhaustion (`generate_content_free_tier_requests`,
+      limit 20 requests/day, reset ~4.5h). Retry later or use a paid key for
+      the full default-model run.
+    - Explicit `GEMINI_MODEL=gemini-3.1-flash-lite`: 5 PASS (`ilaw-weekly-full`,
+      `dll-weekly-plan`, `dlp-daily-filipino`, `ilaw-daily-ws20`, and
+      `4as-daily-shs11-flux-image` plan/kit with `--no-images`) and 2 WARN:
+      `4as-daily-slides10` emitted a `WS-1` citation though worksheets were
+      not requested (model quality artifact, schema/quiz 10 verified), and
+      `ilaw-daily-kinder-gemini-image` got HTTP 429 because every Gemini image
+      model has free-tier limit 0 for this key. The FLUX Space call did not
+      return within ~5 minutes; rerun with `--no-images` passed plan/kit.
+    - Browser live flow (`scripts/qa/live-generation.mjs`, extended with
+      optional `QA_MODEL` and weekly-only day-header assertion): PASS
+      (`ok: true`, `issues: []`) against local server with
+      `QA_MODEL=gemini-3.1-flash-lite`: key test connected (75 models),
+      generation 53s, 8 plan rows, 5 slide cards and matching tab count, 1
+      worksheet card and matching count, real downloads plan `.docx` 12129 B /
+      slides `.pptx` 136688 B / worksheets `.docx` 10215 B, review note
+      visible. Browser recorded 4 HTTP 429 console/network errors from
+      `gemini-3-pro-image` (free-tier limit 0); UI fell back to built-in
+      illustrations.
+- **Antigravity (`ui/release-clarity`):**
   - Z-13 UI done: `#bow-review-note` inside `#bow-picker` and persistent
     `#ai-review-note` before `.form-actions` in `index.html`; `.review-note`
-    warning styling + print hiding in `css/styles.css`;
-    `scripts/qa/responsive-a11y.mjs` validates both notes at 1440/900/390
-    (visible/readable, fit parent) and print hiding.
-  - Z-14 done: `scripts/qa/deploy-smoke.mjs` builds the standalone, serves
-    the local site on an ephemeral port, and verifies local + standalone
-    (`file://`) assets, demo kit, sections/counts, real plan/slides/worksheets
-    downloads, print media, no overflow, and zero console errors/failed
-    requests. Optional `QA_BASE_URL`/arg hosted mode verified against a local
-    HTTP server; real hosted URL not supplied yet.
-  - Z-11 browser script updated: `scripts/qa/live-generation.mjs` checks key
-    save/test, generation completion, plan rows/tab counts, and conditional
-    plan/slides/worksheets downloads with structured results and no key
-    logging. `node --check` PASS; live run still blocked on a valid key.
-- **Combined branch gate (`fix/release-verify` with `ui/release-clarity`):**
-  - `node --test` → 100/100; `node build/inline.mjs` → 2870.4 KB;
-    `node scripts/qa/responsive-a11y.mjs` all PASS;
-    `node scripts/qa/deploy-smoke.mjs` all PASS (`build-standalone`,
-    `local-site`, `standalone`); `node scripts/bow/audit.mjs --check-urls` →
-    49/49 HTTP 200; `node --check` on QA scripts PASS.
-- **Z-16 main integration (Copilot):** in progress in `E:\Lpttx`; Copilot was
-  awaiting user confirmation for a read-only git status/diff command. OpenCode
-  sent a direct steering message into the active Copilot Agent Host session with
-  branch SHAs, merge-conflict guidance, and blockers; no secrets logged.
+    warning styling + print hiding in `css/styles.css`. Responsive QA validates
+    both notes at 1440/900/390 (visible/readable, fit parent) and print hiding.
+  - Z-14 done: `scripts/qa/deploy-smoke.mjs` builds the standalone, serves the
+    local site on an ephemeral port, and verifies local + standalone assets,
+    demo kit, sections/counts, real plan/slides/worksheets downloads, print,
+    no overflow, and zero console errors/failed requests. Optional
+    `QA_BASE_URL`/arg mode passed against a local HTTP server; public hosted
+    URL not supplied.
+  - Verification on `ui/release-clarity` (`1fb762f`): 97/97 tests;
+    `node build/inline.mjs`, responsive QA, deploy smoke, and `git diff --check`
+    all pass.
+- **Merged gate (Z-16):** done on `main` at `883b536`. `node --test` passes
+  100/100; `node build/inline.mjs`, `node scripts/qa/responsive-a11y.mjs`,
+  `node scripts/qa/deploy-smoke.mjs`, and `node scripts/bow/audit.mjs
+  --check-urls` pass. All 49 BOW URLs returned HTTP 200; local and standalone
+  deployment smoke report zero console errors and failed requests. Copilot
+  recorded its integration gate in `main`; OpenCode's final branch includes
+  the same merged tree plus live QA updates.
 - **Blocked on humans:** Z-17 curriculum signoff + production hosting decision.
 
 ## Open needs
 
-- Valid `GEMINI_API_KEY` for Z-11 (current env key rejected as invalid), to
-  run both the CLI matrix and the updated browser live flow.
+- For Z-11: wait for the free-tier daily reset (or use a paid key) to rerun
+  the full default-model `gemini-3.8-flash` matrix and a Gemini image smoke
+  (all image models currently report limit 0 on free tier). FLUX free Space
+  needs to be responsive for the optional image smoke.
 - Optional real hosted URL for Z-14; local + standalone and local-hosted mode
   smoke already pass, and a developer can run
   `QA_BASE_URL=https://... node scripts/qa/deploy-smoke.mjs` once deployed.
-- User confirmation in VS Code to let Copilot continue its `main` merge, or
-  merge the verified `fix/release-verify` branch instead.
+- Human curriculum approval and production hosting decision for Z-17. The
+  expected GitHub Pages URL and Pages API returned 404; the URL supplied so
+  far is the Git clone endpoint, not a hosted app.
 
 ## Blockers
 
-- Z-11 live evidence (valid API key); Z-17 human review/hosting decision.
+- Z-11 live-image/default-model quota coverage; Z-17 human review/hosting
+  decision.
