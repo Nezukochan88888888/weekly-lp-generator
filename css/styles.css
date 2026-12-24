@@ -143,6 +143,7 @@ body {
   flex-direction: column;
   min-height: 60vh;
   min-width: 0;
+  scroll-margin-top: 72px;
 }
 
 @media (max-width: 1100px) {
@@ -152,6 +153,18 @@ body {
   .form-panel {
     position: static;
     max-height: none;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 480px) {
+  .app-header {
+    padding: 10px 14px;
+    gap: 10px;
+  }
+  .app-main {
+    padding: 12px;
+    gap: 12px;
   }
 }
 
@@ -260,19 +273,43 @@ details.form-block[open] summary::after {
 .form-actions {
   position: sticky;
   bottom: 0;
+  z-index: 15;
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 8px;
   padding: 12px 16px;
   border-top: 1px solid var(--line);
   background: var(--surface);
+  border-radius: 0 0 var(--radius) var(--radius);
   box-shadow: 0 -4px 12px rgba(16, 42, 67, 0.05);
+}
+
+.btn.mobile-jump-preview {
+  display: none;
+  text-decoration: none;
 }
 
 @media (max-width: 1100px) {
   .form-actions {
-    position: static;
-    box-shadow: none;
+    position: sticky;
+    bottom: 0;
+    grid-template-columns: 1fr auto auto;
+    padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+    box-shadow: 0 -6px 18px rgba(16, 42, 67, 0.08);
+  }
+  .btn.mobile-jump-preview {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 480px) {
+  .form-actions {
+    gap: 6px;
+    padding: 10px 10px max(10px, env(safe-area-inset-bottom));
+  }
+  .form-actions .btn {
+    padding: 8px 10px;
+    font-size: 12px;
   }
 }
 
@@ -433,6 +470,14 @@ textarea:focus {
 
 .btn:disabled {
   opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.kit-add-btn:disabled {
+  background: var(--surface-2);
+  border-color: var(--line);
+  color: var(--muted);
+  opacity: 0.7;
   cursor: not-allowed;
 }
 
@@ -1332,6 +1377,7 @@ details.slide-card[open] .slide-card-chevron {
   .app-footer,
   .form-panel,
   .form-actions,
+  .mobile-jump-preview,
   .preview-toolbar,
   .tabs,
   .progress,
@@ -1386,5 +1432,25 @@ details.slide-card[open] .slide-card-chevron {
   .quiz-item {
     page-break-inside: avoid;
     background: transparent;
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  .progress-bar span {
+    width: 100%;
+    transform: none;
+    opacity: 0.55;
   }
 }

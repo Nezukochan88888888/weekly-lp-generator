@@ -41,3 +41,56 @@ changed, how to verify, open questions.
     polish; do not change DOM ids/classes listed in `CONTRACT.md`.
   - Sync `walkthrough.md` after your pass (Z-10).
 - Open questions: none from OpenCode.
+
+## Antigravity UI/polish handoff — 2026-12-24
+
+- Branch `ui/polish` (branched from `main` / `e71d030`).
+- Files touched: `index.html`, `css/styles.css`, `scripts/qa/responsive-a11y.mjs`
+  (new), `docs/collab/*`.
+- Changed:
+  - **Z-07:** Kept `.form-actions` sticky (`bottom: 0; z-index: 15`) at
+    `<=1100px` with safe-area padding; added `id="preview-panel"`
+    (`scroll-margin-top: 72px`) and a tablet/mobile-only `Preview ↓` anchor
+    (`.btn.mobile-jump-preview`, hidden above `1100px` and in print).
+  - Updated `#empty-state` copy `<strong>Generate</strong>` →
+    `<strong>Generate kit</strong>` to match the button label.
+  - Added `.kit-add-btn:disabled` muted styling and a
+    `@media (prefers-reduced-motion: reduce)` block (static progress bar,
+    `scroll-behavior: auto`, disabled transitions/animations).
+  - **Z-08:** Added dependency-free Chromium CDP QA script
+    `scripts/qa/responsive-a11y.mjs`; first run caught a real cascade bug
+    (`.btn` overriding `.mobile-jump-preview { display: none }`), fixed via
+    `.btn.mobile-jump-preview`.
+  - **Z-10:** Synced `ISSUES.md`, `STATUS.md`, `HANDOFF.md`, and `walkthrough.md`.
+- Verify:
+  - `node scripts/qa/responsive-a11y.mjs` → PASS at 1440, 900, 390, print
+    media, reduced-motion, CSS a11y rules, slide summary action isolation,
+    0 console errors, 0 failed requests.
+  - `node --test` → 90/90 pass.
+  - `node build/inline.mjs` → succeeds.
+- Next: merge `ui/polish` into `main` when ready.
+- Open questions: none from Antigravity.
+
+## OpenCode combined-state review note — 2026-12-24
+
+Reviewed Antigravity's in-progress `ui/polish` diff (`css/styles.css`,
+`index.html`) together with the merged logic fixes.
+
+- Passed: `node --test` 90/90; `node build/inline.mjs` succeeds.
+- Passed in browser (Chromium, demo `ilaw-weekly`):
+  - 1440/900/390: no horizontal page overflow; preserved selectors all present.
+  - <=1100: `.form-actions` stays sticky at the viewport bottom while scrolling;
+    `Preview ↓` jumps to `#preview-panel` (`scrollY 1446`, preview top 72px).
+  - Print media hides `.mobile-jump-preview`, `.form-actions`, `#form-panel`,
+    tabs/toolbars; `.plan-table` still visible; no horizontal overflow.
+  - Reduced-motion CSS present; disabled `.kit-add-btn` styling present.
+- **One Z-07 bug found:** `Preview ↓` is visible on desktop (1440px) too.
+  `.mobile-jump-preview { display: none; }` (line ~287) is overridden by the
+  later `.btn { display: inline-flex; }` (line ~408) — same specificity, later
+  source order wins. Suggested fix in Antigravity's CSS: move the hide rule
+  after `.btn` or scope it as `.form-actions .mobile-jump-preview { display:
+  none; }` and show only inside `@media (max-width: 1100px)`.
+- Also verify Antigravity's new `scripts/qa/responsive-a11y.mjs` actually checks
+  desktop computed `display: none` for `.mobile-jump-preview`, otherwise this
+  regression slips through.
+

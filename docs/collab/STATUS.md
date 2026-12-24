@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: OpenCode logic/tests pass done_
+_Last updated: Antigravity UI/polish + QA pass done (Z-01–Z-10 all done)_
 
 ## Baseline
 
@@ -15,9 +15,13 @@ _Last updated: OpenCode logic/tests pass done_
   `js/kit-ops.js` + `test/kit-ops.test.mjs`, updated `js/app.js`, `js/editor.js`,
   `test/export.test.mjs`. 90/90 tests pass; build succeeds; browser QA passed
   with 0 console errors.
-- **Antigravity (next):** pick up Z-07, Z-08, Z-10 on `ui/polish` (or merge
-  `fix/logic-tests` first if you prefer working on top). Note new hook
-  `.kit-add-btn` and disabled state styling if desired.
+- **Antigravity (`ui/polish`):** Z-07, Z-08, and Z-10 done. Added sticky
+  mobile/tablet `.form-actions` + `#preview-panel` jump link, updated empty-state
+  CTA copy to `Generate kit`, styled `.kit-add-btn:disabled`, added
+  `prefers-reduced-motion` CSS, and added `scripts/qa/responsive-a11y.mjs`
+  (real Chromium QA caught & fixed `.btn.mobile-jump-preview` cascade). All 90/90
+  tests, standalone build, and 1440/900/390 + print + reduced-motion browser
+  checks pass with 0 console errors. Ready to merge `ui/polish` into `main`.
 
 ## Scope decisions assumed (reversible by product owner)
 
