@@ -375,7 +375,9 @@ export function renderSlidesEditor(
       chip.dataset.dayTarget = targetId;
       chip.addEventListener('click', () => {
         const target = container.querySelector(`#${targetId}`);
-        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (!target) return;
+        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
       });
       jumpGroup.append(chip);
     });

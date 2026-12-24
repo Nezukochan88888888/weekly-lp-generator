@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: baseline created_
+_Last updated: OpenCode logic/tests pass done_
 
 ## Baseline
 
@@ -11,9 +11,13 @@ _Last updated: baseline created_
 
 ## Current work
 
-- OpenCode: preparing `fix/logic-tests` worktree for Z-01 through Z-06 and Z-09.
-- Antigravity: not started in this repo turn; pick up Z-07/Z-08/Z-10 on `ui/polish`
-  (or `main` only if no OpenCode branch is being merged there yet).
+- **OpenCode (`fix/logic-tests`):** Z-01–Z-06 and Z-09 done. Added
+  `js/kit-ops.js` + `test/kit-ops.test.mjs`, updated `js/app.js`, `js/editor.js`,
+  `test/export.test.mjs`. 90/90 tests pass; build succeeds; browser QA passed
+  with 0 console errors.
+- **Antigravity (next):** pick up Z-07, Z-08, Z-10 on `ui/polish` (or merge
+  `fix/logic-tests` first if you prefer working on top). Note new hook
+  `.kit-add-btn` and disabled state styling if desired.
 
 ## Scope decisions assumed (reversible by product owner)
 
