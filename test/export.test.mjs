@@ -100,6 +100,18 @@ test('worksheets export builds a real .docx', async () => {
   assert.equal(buffer[1], 0x4b);
 });
 
+test('a newly added empty worksheet still exports a valid .docx', async () => {
+  const plan = demoIR('ilaw-weekly');
+  const worksheets = [
+    { code: 'WS-1', title: 'New worksheet', directions: '', items: [], answerKey: [] },
+  ];
+  const doc = buildWorksheetsDocx({ plan, worksheets }, { paper: 'A4' });
+  const buffer = await docxLib.Packer.toBuffer(doc);
+  assert.ok(buffer.length > 1000);
+  assert.equal(buffer[0], 0x50);
+  assert.equal(buffer[1], 0x4b);
+});
+
 test('themed plan with a header illustration still builds a real .docx', async () => {
   const { DEFAULT_DESIGN } = await import('../js/design.js');
   const png =

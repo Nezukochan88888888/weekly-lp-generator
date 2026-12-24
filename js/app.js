@@ -29,6 +29,7 @@ import {
 import { renderPlan, renderSlidesEditor, renderWorksheetsEditor, renderDesignEditor } from './editor.js';
 import { exportDocx, exportSlidesPptx, exportWorksheetsDocx, printPlan } from './export.js';
 import { normalizeDesign } from './design.js';
+import { defaultSlideDay, nextWorksheetCode } from './kit-ops.js';
 import { DEMOS } from './demo.js';
 import { $, $$, debounce, downloadText, readFileText, readFileDataUrl, compressImage } from './utils.js';
 
@@ -422,6 +423,12 @@ function updateWorksheetSyncBanner() {
   }
 }
 
+function syncKitAddButtons() {
+  document.querySelectorAll('.kit-add-btn').forEach((button) => {
+    button.disabled = Boolean(state.busy);
+  });
+}
+
 function renderKitEditors() {
   const missingWorksheets = state.ir ? worksheetSyncIssues(state.ir, state.worksheets) : [];
   renderSlidesEditor($('#slides-editor'), state.slides, {
@@ -430,7 +437,8 @@ function renderKitEditors() {
     gradeLevel: state.form.gradeLevel || '',
     design: state.design,
     onAddSlide: () => {
-      const defaultDay = state.ir?.days?.[0] || state.slides[state.slides.length - 1]?.day || 'Monday';
+      if (state.busy) return undefined;
+      const defaultDay = defaultSlideDay(state.slides, state.ir?.days || []);
       state.slides.push({
         day: defaultDay,
         type: 'content',
@@ -455,7 +463,8 @@ function renderKitEditors() {
   renderWorksheetsEditor($('#worksheets-editor'), state.worksheets, {
     missingWorksheets,
     onAddWorksheet: () => {
-      const nextCode = `WS-${state.worksheets.length + 1}`;
+      if (state.busy) return;
+      const nextCode = nextWorksheetCode(state.worksheets);
       state.worksheets.push({
         code: nextCode,
         title: 'New worksheet',
@@ -477,6 +486,7 @@ function renderKitEditors() {
     },
   });
   updateTabCounts();
+  syncKitAddButtons();
 }
 
 function applyDesign(next) {
@@ -570,6 +580,7 @@ function setBusy(busy, message = '') {
     const button = document.getElementById(id);
     if (button) button.disabled = busy;
   });
+  syncKitAddButtons();
   if (!busy) updateToolbarState();
 }
 

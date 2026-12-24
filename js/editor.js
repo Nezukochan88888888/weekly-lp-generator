@@ -7,6 +7,14 @@ import { el } from './utils.js';
 import { DESIGN_THEMES, resolveDesign, slideLayoutFor } from './design.js';
 import { illustrationForSubject, illustrationOptions, illustrationPreviewUri } from './illustrations.js';
 import { SLIDE_LAYOUTS } from './ir.js';
+import {
+  canMoveSlide,
+  moveSlideWithinDay,
+  setSlideDay,
+  slideDayJumpTargets,
+  slideDayLabel,
+  slideDaySections,
+} from './kit-ops.js';
 
 const SLIDE_LAYOUT_LABELS = {
   auto: 'Auto',
@@ -354,32 +362,30 @@ export function renderSlidesEditor(
     });
   const list = el('div', 'kit-list');
 
-  const uniqueDays = [];
-  slides.forEach((slide) => {
-    const dayLabel = String(slide?.day || 'Unassigned').trim() || 'Unassigned';
-    if (!uniqueDays.includes(dayLabel)) uniqueDays.push(dayLabel);
-  });
+  const sections = slideDaySections(slides);
+  const sectionStarts = new Map(sections.map((section) => [section.indices[0], section]));
+  const jumpTargets = slideDayJumpTargets(slides);
 
   if (slides.length || onAddSlide) {
     const toolbar = el('div', 'kit-toolbar');
     const jumpGroup = el('div', 'kit-jump-group');
-    uniqueDays.forEach((dayLabel) => {
-      const slug = `slide-day-${dayLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+    jumpTargets.forEach(({ day: dayLabel, targetId }) => {
       const chip = el('button', 'kit-jump-link', dayLabel);
       chip.type = 'button';
+      chip.dataset.dayTarget = targetId;
       chip.addEventListener('click', () => {
-        const target = container.querySelector(`#${slug}`);
+        const target = container.querySelector(`#${targetId}`);
         if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
       jumpGroup.append(chip);
     });
     toolbar.append(jumpGroup);
     if (onAddSlide) {
-      const addBtn = el('button', 'btn small', '+ Add slide');
+      const addBtn = el('button', 'btn small kit-add-btn', '+ Add slide');
       addBtn.type = 'button';
       addBtn.addEventListener('click', () => {
         const nextIndex = onAddSlide();
-        rerender(typeof nextIndex === 'number' ? nextIndex : slides.length - 1);
+        if (typeof nextIndex === 'number') rerender(nextIndex);
       });
       toolbar.append(addBtn);
     }
@@ -392,14 +398,12 @@ export function renderSlidesEditor(
     );
   }
 
-  let currentDay = null;
   slides.forEach((slide, index) => {
-    const dayLabel = String(slide?.day || 'Unassigned').trim() || 'Unassigned';
-    if (dayLabel !== currentDay) {
-      currentDay = dayLabel;
-      const slug = `slide-day-${dayLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-      const heading = el('h3', 'kit-day-heading', dayLabel);
-      heading.id = slug;
+    const section = sectionStarts.get(index);
+    if (section) {
+      const heading = el('h3', 'kit-day-heading', section.day);
+      heading.id = section.id;
+      heading.dataset.day = section.day;
       list.append(heading);
     }
 
@@ -419,12 +423,11 @@ export function renderSlidesEditor(
     upBtn.type = 'button';
     upBtn.title = 'Move slide up';
     upBtn.setAttribute('aria-label', `Move slide ${index + 1} up`);
-    upBtn.disabled = index === 0;
+    upBtn.disabled = !canMoveSlide(slides, index, -1);
     upBtn.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
-      if (index === 0) return;
-      [slides[index - 1], slides[index]] = [slides[index], slides[index - 1]];
+      if (!moveSlideWithinDay(slides, index, -1)) return;
       onChange();
       rerender(index - 1);
     });
@@ -432,12 +435,11 @@ export function renderSlidesEditor(
     downBtn.type = 'button';
     downBtn.title = 'Move slide down';
     downBtn.setAttribute('aria-label', `Move slide ${index + 1} down`);
-    downBtn.disabled = index === slides.length - 1;
+    downBtn.disabled = !canMoveSlide(slides, index, 1);
     downBtn.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
-      if (index >= slides.length - 1) return;
-      [slides[index], slides[index + 1]] = [slides[index + 1], slides[index]];
+      if (!moveSlideWithinDay(slides, index, 1)) return;
       onChange();
       rerender(index + 1);
     });
@@ -459,9 +461,9 @@ export function renderSlidesEditor(
       editorField(
         'Day',
         editorSelect(dayOptions, slide.day, (value) => {
-          slide.day = value;
+          const nextIndex = setSlideDay(slides, index, value);
           onChange();
-          rerender(index);
+          rerender(nextIndex);
         })
       ),
       editorField(
@@ -612,7 +614,7 @@ export function renderWorksheetsEditor(
     }
     toolbar.append(statusWrap);
     if (onAddWorksheet) {
-      const addBtn = el('button', 'btn small', '+ Add worksheet');
+      const addBtn = el('button', 'btn small kit-add-btn', '+ Add worksheet');
       addBtn.type = 'button';
       addBtn.addEventListener('click', () => {
         onAddWorksheet();
