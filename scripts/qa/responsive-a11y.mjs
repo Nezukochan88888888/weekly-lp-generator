@@ -220,8 +220,11 @@ async function run() {
         sessionId
       );
       await cdp.send('Page.navigate', { url: `${url}/?demo=ilaw-weekly` }, sessionId);
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      const ready = await evalJs(cdp, sessionId, `Boolean(document.querySelector('.plan-doc .plan-table'))`);
+      let ready = false;
+      for (let attempt = 0; attempt < 60 && !ready; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        ready = await evalJs(cdp, sessionId, `Boolean(document.querySelector('.plan-doc .plan-table'))`);
+      }
       assert(ready, `Demo plan did not render at ${width}x${height}`);
     };
 
@@ -244,6 +247,29 @@ async function run() {
         const actionsStyle = getComputedStyle(document.querySelector('.form-actions'));
         const reviewNote = Boolean(document.querySelector('.doc-review-note'));
         const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+
+        // Static review notes (Z-13): present, readable, and inside their containers.
+        document.getElementById('bow-picker').open = true;
+        const bowNoteEl = document.getElementById('bow-review-note');
+        const aiNoteEl = document.getElementById('ai-review-note');
+        const noteInfo = (el) => {
+          if (!el) return null;
+          const s = getComputedStyle(el);
+          const r = el.getBoundingClientRect();
+          const pr = el.parentElement ? el.parentElement.getBoundingClientRect() : null;
+          return {
+            display: s.display,
+            visibility: s.visibility,
+            fontSize: parseFloat(s.fontSize),
+            width: Math.round(r.width),
+            height: Math.round(r.height),
+            fitsParent: pr ? r.left >= pr.left - 1 && r.right <= pr.right + 1 : true,
+            text: (el.textContent || '').replace(/\\s+/g, ' ').trim(),
+          };
+        };
+        const bowNote = noteInfo(bowNoteEl);
+        const aiNote = noteInfo(aiNoteEl);
+        const bowNoteInsidePicker = Boolean(bowNoteEl && bowNoteEl.closest('#bow-picker'));
 
         // Check slides tab: unique IDs, .kit-add-btn, action click isolation
         document.querySelector('.tab[data-tab="slides"]').click();
@@ -292,6 +318,9 @@ async function run() {
           actionsPosition: actionsStyle.position,
           reviewNote,
           overflow,
+          bowNoteInsidePicker,
+          bowNote,
+          aiNote,
           slideCards,
           slideAddBtn,
           dayIdsCount: dayIds.length,
@@ -310,6 +339,38 @@ async function run() {
     assert(desktop.actionsPosition === 'sticky', `Expected sticky .form-actions on 1440px, got ${desktop.actionsPosition}`);
     assert(desktop.overflow <= 0, `Desktop horizontal overflow: ${desktop.overflow}px`);
     assert(desktop.reviewNote, 'Expected .doc-review-note on demo plan');
+    const notesReadable = (info, keywords) =>
+      Boolean(
+        info &&
+          info.display !== 'none' &&
+          info.visibility !== 'hidden' &&
+          info.width > 0 &&
+          info.height > 0 &&
+          info.fontSize >= 11.5 &&
+          info.fitsParent &&
+          keywords.every((word) => info.text.toLowerCase().includes(word.toLowerCase()))
+      );
+    assert(desktop.bowNoteInsidePicker, '#bow-review-note must be inside #bow-picker');
+    assert(
+      notesReadable(desktop.bowNote, [
+        'Drafting reference only',
+        'official DepEd source',
+        'MATATAG',
+        'MELCs',
+        'K-12',
+        'unspecified',
+      ]),
+      `BOW review note unreadable/missing copy: ${JSON.stringify(desktop.bowNote)}`
+    );
+    assert(
+      notesReadable(desktop.aiNote, [
+        'Drafting aid only',
+        'competency codes',
+        'curriculum alignment',
+        'answer keys',
+      ]),
+      `AI review note unreadable/missing copy: ${JSON.stringify(desktop.aiNote)}`
+    );
     assert(desktop.slideCards > 0 && desktop.slideAddBtn, 'Slides cards or .kit-add-btn missing');
     assert(desktop.uniqueDayIds && desktop.dayAttrsOk && desktop.chipTargetsOk, 'Slide day headings/chips invalid');
     assert(desktop.actionIsolated, 'Slide summary action click toggled details open state');
@@ -360,13 +421,37 @@ async function run() {
         // Test jump link scrolls #preview-panel into view
         jump.click();
         const previewRect = document.getElementById('preview-panel').getBoundingClientRect();
-        return { overflow, actionsPos, jumpDisplay, jumpHref, reachableAtTop, previewTopAfterJump: Math.round(previewRect.top) };
+        document.getElementById('bow-picker').open = true;
+        const noteInfo = (id) => {
+          const el = document.getElementById(id);
+          if (!el) return null;
+          const s = getComputedStyle(el);
+          const r = el.getBoundingClientRect();
+          const pr = el.parentElement ? el.parentElement.getBoundingClientRect() : null;
+          return {
+            display: s.display,
+            visibility: s.visibility,
+            fontSize: parseFloat(s.fontSize),
+            width: Math.round(r.width),
+            height: Math.round(r.height),
+            fitsParent: pr ? r.left >= pr.left - 1 && r.right <= pr.right + 1 : true,
+            text: (el.textContent || '').replace(/\\s+/g, ' ').trim(),
+          };
+        };
+        const bowNote = noteInfo('bow-review-note');
+        const aiNote = noteInfo('ai-review-note');
+        return { overflow, actionsPos, jumpDisplay, jumpHref, reachableAtTop, previewTopAfterJump: Math.round(previewRect.top), bowNote, aiNote };
       })()`
     );
     assert(tablet.overflow <= 0, `Tablet horizontal overflow: ${tablet.overflow}px`);
     assert(tablet.actionsPos === 'sticky', `Expected sticky .form-actions on 900px, got ${tablet.actionsPos}`);
     assert(tablet.jumpDisplay !== 'none' && tablet.jumpHref === '#preview-panel', 'Mobile preview jump link missing on 900px');
     assert(tablet.reachableAtTop, 'Sticky .form-actions not visible inside viewport at top on 900px');
+    assert(
+      notesReadable(tablet.bowNote, ['Drafting reference only', 'DepEd', 'MATATAG', 'MELCs', 'K-12']) &&
+        notesReadable(tablet.aiNote, ['Drafting aid only', 'competency codes', 'answer keys']),
+      `Tablet review notes unreadable: ${JSON.stringify({ bow: tablet.bowNote, ai: tablet.aiNote })}`
+    );
     console.log('PASS tablet-900:', JSON.stringify(tablet));
 
     // 3. Mobile 390x844
@@ -389,7 +474,26 @@ async function run() {
         document.querySelector('.tab[data-tab="design"]').click();
         const deckGridCols = getComputedStyle(document.querySelector('.deck-style-row')).gridTemplateColumns.split(' ').length;
         const previewCols = getComputedStyle(document.querySelector('.design-preview')).gridTemplateColumns.split(' ').length;
-        return { overflow, actionsPos, allBtnsFit, btnOverflow, tabsScrollsInternally, deckGridCols, previewCols };
+        document.getElementById('bow-picker').open = true;
+        const noteInfo = (id) => {
+          const el = document.getElementById(id);
+          if (!el) return null;
+          const s = getComputedStyle(el);
+          const r = el.getBoundingClientRect();
+          const pr = el.parentElement ? el.parentElement.getBoundingClientRect() : null;
+          return {
+            display: s.display,
+            visibility: s.visibility,
+            fontSize: parseFloat(s.fontSize),
+            width: Math.round(r.width),
+            height: Math.round(r.height),
+            fitsParent: pr ? r.left >= pr.left - 1 && r.right <= pr.right + 1 : true,
+            text: (el.textContent || '').replace(/\\s+/g, ' ').trim(),
+          };
+        };
+        const bowNote = noteInfo('bow-review-note');
+        const aiNote = noteInfo('ai-review-note');
+        return { overflow, actionsPos, allBtnsFit, btnOverflow, tabsScrollsInternally, deckGridCols, previewCols, bowNote, aiNote };
       })()`
     );
     assert(mobile.overflow <= 0, `Mobile horizontal overflow: ${mobile.overflow}px`);
@@ -398,6 +502,11 @@ async function run() {
     assert(mobile.tabsScrollsInternally, 'Tabs should scroll horizontally on mobile');
     assert(mobile.deckGridCols === 1, `Expected 1-col deck style grid on 390px, got ${mobile.deckGridCols}`);
     assert(mobile.previewCols === 1, `Expected 1-col design preview on 390px, got ${mobile.previewCols}`);
+    assert(
+      notesReadable(mobile.bowNote, ['Drafting reference only', 'DepEd', 'MATATAG', 'MELCs', 'K-12']) &&
+        notesReadable(mobile.aiNote, ['Drafting aid only', 'competency codes', 'answer keys']),
+      `Mobile review notes unreadable: ${JSON.stringify({ bow: mobile.bowNote, ai: mobile.aiNote })}`
+    );
     console.log('PASS mobile-390:', JSON.stringify(mobile));
 
     // 4. Print media emulation
@@ -409,7 +518,8 @@ async function run() {
       `(() => {
         const hiddenSels = [
           '.app-header', '.app-footer', '.form-panel', '.form-actions',
-          '.mobile-jump-preview', '.preview-toolbar', '.tabs', '.doc-review-note'
+          '.mobile-jump-preview', '.preview-toolbar', '.tabs', '.doc-review-note',
+          '#ai-review-note', '#bow-review-note', '.review-note'
         ];
         const stillVisible = hiddenSels.filter((sel) => {
           const el = document.querySelector(sel);

@@ -1366,6 +1366,36 @@ details.slide-card[open] .slide-card-chevron {
   line-height: 1.5;
 }
 
+/* ---------- Review warnings (BOW + AI drafts) ---------- */
+
+.review-note {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border: 1px solid #f0d98c;
+  border-left: 3px solid #b8860b;
+  border-radius: 8px;
+  background: #fff8e1;
+  color: #5c4a12;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.review-note strong {
+  color: #4a3906;
+  font-weight: 700;
+}
+
+.form-review-note {
+  margin: 12px 16px;
+}
+
+@media (max-width: 480px) {
+  .form-review-note {
+    margin: 10px 12px;
+  }
+}
+
 /* ---------- Print ---------- */
 
 @media print {
@@ -1383,6 +1413,9 @@ details.slide-card[open] .slide-card-chevron {
   .progress,
   #empty-state,
   .doc-review-note,
+  .review-note,
+  #ai-review-note,
+  #bow-review-note,
   .kit-toolbar,
   .kit-sync-note,
   .toast {
