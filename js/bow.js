@@ -81,6 +81,56 @@ export function bowEntriesFor({ grade, subject, period = '', curriculum = '' }) 
   });
 }
 
+/** Coverage snapshot for the current grade/subject (used in picker notes). */
+export function bowCoverageFor({ grade, subject }) {
+  const entries = bowEntriesFor({ grade, subject });
+  const sources = new Set(entries.map((entry) => entry.sourceId));
+  const curricula = [...new Set(entries.map((entry) => bowEntryCurriculum(entry)))].sort();
+  const emptyTargetEntries = entries.filter(
+    (entry) => !Array.isArray(entry.targets) || entry.targets.length === 0
+  ).length;
+  return {
+    entries: entries.length,
+    sources: sources.size,
+    curricula,
+    emptyTargetEntries,
+  };
+}
+
+/** Human-readable coverage/source note when no entry is picked. */
+export function bowCoverageNote({ grade, subject } = {}) {
+  if (!String(subject || '').trim()) {
+    return 'Choose a subject to see bundled Budget of Work entries. Bundled entries are a drafting reference only - verify them against the official DepEd source.';
+  }
+  const coverage = bowCoverageFor({ grade, subject });
+  if (!coverage.entries) {
+    return 'No bundled BOW for this grade and subject yet - manually paste the BOW row below and verify it against the official source.';
+  }
+  const curricula =
+    coverage.curricula.length > 1
+      ? `Curricula bundled: ${coverage.curricula.join(', ')} - check which one your school uses.`
+      : `Curriculum: ${coverage.curricula[0]}.`;
+  const gaps = coverage.emptyTargetEntries
+    ? ` ${coverage.emptyTargetEntries} entr${coverage.emptyTargetEntries === 1 ? 'y has' : 'ies have'} no unpacked targets.`
+    : '';
+  return `${coverage.entries} bundled BOW entr${coverage.entries === 1 ? 'y' : 'ies'} from ${coverage.sources} source${coverage.sources === 1 ? '' : 's'} for this grade and subject. ${curricula}${gaps} Drafting reference only - verify against the official DepEd source before use.`;
+}
+
+/** Human-readable source and target note for the picked BOW entry. */
+export function bowEntryNote(entry) {
+  if (!entry) return '';
+  const source = bowSource(entry.sourceId);
+  const curriculum = source?.curriculum || bowEntryCurriculum(entry);
+  const targets =
+    Array.isArray(entry.targets) && entry.targets.length
+      ? `${entry.targets.length} unpacked target${entry.targets.length === 1 ? '' : 's'} bundled.`
+      : 'No unpacked targets are bundled for this entry.';
+  const origin = source
+    ? `Bundled from ${source.publisher}: ${source.title} (${curriculum}, retrieved ${source.retrievedAt}).`
+    : 'Bundled BOW entry.';
+  return `${origin} ${targets} Drafting reference only - verify the code, competency, and targets against the official DepEd source.`;
+}
+
 export function bowEntryById(id) {
   return BOW_ENTRIES.find((entry) => entry.id === id) || null;
 }

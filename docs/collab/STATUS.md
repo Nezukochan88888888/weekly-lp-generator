@@ -1,36 +1,44 @@
 # Status
 
-_Last updated: Phase 2 release-zeroing setup on `main` (OpenCode starting Z-11/Z-12/Z-13 logic/Z-15; Antigravity to take Z-13 UI/Z-14)_
+_Last updated: OpenCode Phase 2 code landed on `fix/release-verify`; live matrix blocked by invalid env key; awaiting Antigravity UI/deploy QA_
 
 ## Baseline
 
-- Phase 1 (Z-01–Z-10) complete and merged. `main` at `e6a4307` (clean,
-  matches `origin/main`).
-- Tests at Phase 1 close: 90/90 passing; standalone build succeeds;
-  `scripts/qa/responsive-a11y.mjs` passes at 1440/900/390 plus print,
-  reduced-motion and a11y checks.
+- Phase 1 (Z-01–Z-10) complete and merged. `main` at `e6a4307`, plus Phase 2
+  docs setup at `02e817c`.
+- Tests at Phase 1 close: 90/90 passing; standalone build succeeds.
 
-## Phase 2 workstreams
+## Phase 2 progress
 
-- **OpenCode (`fix/release-verify`):** Z-11 live Gemini CLI matrix,
-  Z-12 BOW audit tooling/ledger, Z-13 BOW logic/copy helpers, Z-15 hygiene.
-- **Antigravity (`ui/release-clarity`):** Z-13 BOW/AI review markup and CSS,
-  Z-14 deployment/standalone smoke QA script.
-- **Merged gate:** Z-16 integration verification after both branches land.
-- **Blocked on humans:** Z-17 curriculum signoff and production hosting
-  decision.
+- **OpenCode (`fix/release-verify`):**
+  - Z-12 done: `scripts/bow/audit.mjs` + `docs/bow/REVIEW-LEDGER.md` +
+    `test/bow-audit.test.mjs`; 49 sources / 510 entries / 178 empty targets /
+    1517 targets / 0 duplicates; all 49 source URLs HTTP 200.
+  - Z-13 logic done: `bowCoverageFor` / `bowCoverageNote` / `bowEntryNote` in
+    `js/bow.js`, wired in `js/app.js`; tests cover coverage, curriculum mix,
+    empty-target caveat, and verification warning.
+  - Z-15 done: generated `tools and examples/output/` ignored and sample deck
+    untracked. BOW monolith split deferred (low-priority/content-risk).
+  - Z-11 blocked: expanded `scripts/verify-live.mjs` (7 cases incl. Kinder,
+    SHS, English/Filipino, quiz 0/5/10/20, all kit combos, Gemini image smoke
+    and best-effort FLUX smoke) with matrix coverage tests; 100/100 tests pass.
+    The env `GEMINI_API_KEY` is rejected as invalid before any case runs; needs
+    a valid key to complete live evidence.
+- **Antigravity (`ui/release-clarity`, pending):**
+  - Z-13 UI: add `#bow-review-note` and `#ai-review-note` markup/CSS per
+    `CONTRACT.md`; run browser QA at 1440/900/390.
+  - Z-14: add `scripts/qa/deploy-smoke.mjs` verifying local site + standalone
+    build and optional `QA_BASE_URL`/arg target; run it.
+  - Z-11 browser: update/run `scripts/qa/live-generation.mjs` once a valid
+    Gemini key is available.
+- **Merged gate:** Z-16 after both branches land.
+- **Blocked on humans:** Z-17 curriculum signoff + production hosting decision.
 
-## Prerequisites / working assumptions
+## Open needs
 
-- `GEMINI_API_KEY` is available in the OpenCode shell for live verification
-  (never logged).
-- Generated PPTX under `tools and examples/output/` is treated as disposable
-  and will be untracked/ignored; reference materials stay tracked.
-- No public hosting URL was supplied; Z-14 verifies local site + standalone
-  build and accepts `QA_BASE_URL` for a later hosted smoke.
-- BOW data split (Finding 8) is evaluated under Z-15 only if content parity is
-  provable; otherwise documented as deferred.
+- Valid `GEMINI_API_KEY` for Z-11 (current env key rejected as invalid).
+- Optional hosted URL for Z-14; local + standalone smoke can run without it.
 
 ## Blockers
 
-- Z-17 only: human curriculum review and hosting approval.
+- Z-11 live evidence (valid API key); Z-17 human review/hosting decision.
