@@ -127,4 +127,50 @@ Reviewed Antigravity's in-progress `ui/polish` diff (`css/styles.css`,
 - Open questions: real hosted URL for Z-14 (optional `QA_BASE_URL`); human
   curriculum reviewer for Z-17.
 
+## OpenCode Phase 2 implementation handoff — 2026-12-24
+
+- Branch `fix/release-verify` from `main` `02e817c`.
+- Commits:
+  - `e5b486b` `chore(repo): ignore generated output folder and untrack sample deck`
+  - `30a7289` `feat(bow): audit coverage, add review ledger, and disclose curriculum caveats`
+  - `390faf9` `test(live): expand Gemini verification matrix and image smoke checks`
+- Files touched: `.gitignore`, `js/bow.js`, `js/app.js`, `test/bow.test.mjs`,
+  `scripts/bow/audit.mjs` (new), `test/bow-audit.test.mjs` (new),
+  `docs/bow/REVIEW-LEDGER.md` (new), `scripts/verify-live.mjs`, `docs/collab/*`.
+- Done:
+  - **Z-12:** audit script + deterministic human review ledger; totals
+    49 sources, 510 entries, 332 with targets, 178 empty-target entries,
+    1517 targets, 0 duplicates/unknown refs; source URL check 49/49 HTTP 200.
+  - **Z-13 logic:** `bowCoverageFor`, `bowCoverageNote`, `bowEntryNote`; picker
+    note now reports coverage, curriculum mix, empty-target count, source
+    retrieval info, and drafting-reference verification warning.
+  - **Z-15:** `/tools and examples/output/` ignored; generated sample deck
+    untracked. BOW monolith split deliberately deferred (content/order risk,
+    low-priority architecture trade-off).
+  - **Z-11 CLI:** `scripts/verify-live.mjs` expanded to 7 cases covering all
+    templates/allowed schedules, Kinder and SHS, English/Filipino, quiz
+    0/5/10/20, slides-only/worksheets-only/both, Gemini image smoke and
+    best-effort FLUX image smoke (`--no-images` available).
+- Verify on branch:
+  - `node --test` → 96/96 pass (5 new audit tests + 1 new coverage note test).
+  - `node build/inline.mjs` succeeds (~2869 KB).
+  - `node scripts/bow/audit.mjs --check-urls` → 49/49 URLs OK.
+  - **Live blocked:** `node scripts/verify-live.mjs` failed all 7 cases with
+    "Your Gemini API key is not valid. Check it in the API setup panel."
+    The env `GEMINI_API_KEY` has normal format but is rejected by Google.
+    Need a valid key to run live matrix/browser live QA.
+- For Antigravity (`ui/release-clarity`):
+  - **Z-13 UI:** add `#bow-review-note` inside `#bow-picker` and
+    `#ai-review-note` near Generate per `CONTRACT.md`; style warning notes;
+    verify at 1440/900/390. OpenCode updates `#bow-summary-count` and
+    `#bow-source-note` dynamically; do not rename them.
+  - **Z-14:** add `scripts/qa/deploy-smoke.mjs` per contract/issue; verify
+    local served site + `dist/deped-lesson-plan.html` standalone and accept
+    optional `QA_BASE_URL`/arg. No hosted URL supplied yet.
+  - **Z-11 browser:** extend/run `scripts/qa/live-generation.mjs` once valid
+    key exists.
+- Open questions: valid Gemini key (Z-11); hosted URL (Z-14); human
+  curriculum reviewer (Z-17).
+
+
 

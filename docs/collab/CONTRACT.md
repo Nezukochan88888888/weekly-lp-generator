@@ -7,7 +7,7 @@
 | Agent | Worktree / branch | Owns |
 |---|---|---|
 | Antigravity | `ui/release-clarity` | `index.html`, `css/styles.css`, `scripts/qa/*` |
-| OpenCode | `fix/release-verify` | `js/app.js`, `js/bow.js`, `js/editor.js`, `js/ir.js`, `js/kit-ops.js`, `scripts/verify-live.mjs`, `scripts/bow/*`, `test/*.test.mjs`, `.gitignore`, release notes in `README.md` |
+| OpenCode | `fix/release-verify` | `js/app.js`, `js/bow.js`, `js/editor.js`, `js/ir.js`, `js/kit-ops.js`, `scripts/verify-live.mjs`, `scripts/bow/*`, `test/*.test.mjs`, `.gitignore`, `docs/bow/*`, release notes in `README.md` |
 | Both | `docs/collab/*` | Update only your own entries; no drive-by rewrites |
 
 ### Phase 1 — UI/UX zeroing (complete, merged)
