@@ -323,4 +323,7 @@ Reviewed Antigravity's in-progress `ui/polish` diff (`css/styles.css`,
   The README documents hosting options but no production URL; Z-17 remains
   blocked until the owner confirms the actual host or approves deployment and
   a human reviewer signs off on the BOW ledger.
+- A later one-case retry (`node scripts/verify-live.mjs ilaw-weekly-full`)
+  still received the invalid-key response. The URL supplied for hosting was
+  the repository's Git clone endpoint, not a production app URL.
 
