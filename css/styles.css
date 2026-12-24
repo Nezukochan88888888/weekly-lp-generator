@@ -873,6 +873,8 @@ textarea:focus {
   border-bottom: 1px solid var(--line);
   background: var(--surface-2);
   overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
 }
 
 .tab {
@@ -982,12 +984,12 @@ textarea:focus {
 .kit-sync-note {
   margin: 0;
   padding: 8px 12px;
-  border-left: 3px solid var(--danger);
+  border: 1px solid rgba(206, 17, 38, 0.2);
   background: rgba(206, 17, 38, 0.05);
   color: #7a1220;
   font-size: 12px;
   line-height: 1.45;
-  border-radius: 0 6px 6px 0;
+  border-radius: 6px;
 }
 
 .kit-empty {
@@ -1096,13 +1098,6 @@ details.slide-card[open] .slide-card-chevron {
   border-radius: 999px;
 }
 
-.slide-card {
-  border-left: 4px solid var(--brand);
-}
-
-.worksheet-card {
-  border-left: 4px solid var(--accent);
-}
 
 .kit-card .edit-field {
   margin-top: 8px;
@@ -1125,19 +1120,19 @@ details.slide-card[open] .slide-card-chevron {
 .design-preview {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 150px;
+  grid-template-columns: minmax(0, 1fr) 96px;
   gap: 12px;
   align-items: center;
   border: 1px solid var(--line);
   border-radius: 12px;
-  padding: 0 20px 20px;
+  padding: 0 16px 14px;
   overflow: hidden;
 }
 
 .design-preview-band {
   grid-column: 1 / -1;
-  height: 14px;
-  margin: 0 -20px 12px;
+  height: 10px;
+  margin: 0 -16px 10px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -1145,13 +1140,13 @@ details.slide-card[open] .slide-card-chevron {
 }
 
 .design-preview-band-dot {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 999px;
 }
 
 .design-preview-title {
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 800;
   line-height: 1.15;
 }
@@ -1177,17 +1172,34 @@ details.slide-card[open] .slide-card-chevron {
 }
 
 .design-preview-art {
-  width: 130px;
-  height: 130px;
+  width: 88px;
+  height: 88px;
   justify-self: center;
 }
 
 .design-heading {
-  margin: 14px 0 0;
+  margin: 10px 0 0;
   font-size: 13px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--muted);
+}
+
+.design-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.design-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+textarea[name="subtopics"] {
+  min-height: 76px;
 }
 
 .design-theme-grid {
@@ -1359,7 +1371,8 @@ details.slide-card[open] .slide-card-chevron {
 .doc-review-note {
   margin: 12px 0 0;
   padding: 8px 12px;
-  border-left: 3px solid var(--brand);
+  border: 1px solid var(--line);
+  border-radius: 6px;
   background: var(--surface-2);
   color: var(--muted);
   font-size: 12px;
@@ -1372,7 +1385,6 @@ details.slide-card[open] .slide-card-chevron {
   margin: 10px 0 0;
   padding: 8px 10px;
   border: 1px solid #f0d98c;
-  border-left: 3px solid #b8860b;
   border-radius: 8px;
   background: #fff8e1;
   color: #5c4a12;

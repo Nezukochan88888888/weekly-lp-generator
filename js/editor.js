@@ -333,6 +333,25 @@ function editorRemoveButton(onClick) {
 }
 
 /** Editable slide deck outline grouped by day with collapsible cards. */
+function createExpandCollapseBtn(list, selector) {
+  const btn = el('button', 'btn small ghost kit-toggle-all', 'Expand all');
+  btn.type = 'button';
+  const syncLabel = () => {
+    const cards = Array.from(list.querySelectorAll(selector));
+    const allOpen = cards.length > 0 && cards.every((card) => card.open);
+    btn.textContent = allOpen ? 'Collapse all' : 'Expand all';
+  };
+  btn.addEventListener('click', () => {
+    const cards = Array.from(list.querySelectorAll(selector));
+    const shouldOpen = cards.some((card) => !card.open);
+    cards.forEach((card) => {
+      card.open = shouldOpen;
+    });
+    syncLabel();
+  });
+  return btn;
+}
+
 export function renderSlidesEditor(
   container,
   slides,
@@ -382,6 +401,9 @@ export function renderSlidesEditor(
       jumpGroup.append(chip);
     });
     toolbar.append(jumpGroup);
+    if (slides.length > 1) {
+      toolbar.append(createExpandCollapseBtn(list, '.slide-card'));
+    }
     if (onAddSlide) {
       const addBtn = el('button', 'btn small kit-add-btn', '+ Add slide');
       addBtn.type = 'button';
@@ -615,6 +637,9 @@ export function renderWorksheetsEditor(
       );
     }
     toolbar.append(statusWrap);
+    if (worksheets.length > 1) {
+      toolbar.append(createExpandCollapseBtn(list, '.worksheet-card'));
+    }
     if (onAddWorksheet) {
       const addBtn = el('button', 'btn small kit-add-btn', '+ Add worksheet');
       addBtn.type = 'button';
@@ -795,7 +820,10 @@ export function renderDesignEditor(
   });
   wrap.append(deckStyleRow);
 
-  wrap.append(el('h3', 'design-heading', 'Accent color'));
+  const pairRow = el('div', 'design-pair');
+
+  const accentGroup = el('div', 'design-group');
+  accentGroup.append(el('h3', 'design-heading', 'Accent color'));
   const accentRow = el('div', 'design-accent-row');
   const accentInput = document.createElement('input');
   accentInput.type = 'color';
@@ -807,7 +835,40 @@ export function renderDesignEditor(
   accentClear.disabled = !design.accent;
   accentClear.addEventListener('click', () => onChange({ ...design, accent: '' }));
   accentRow.append(accentInput, accentClear);
-  wrap.append(accentRow);
+  accentGroup.append(accentRow);
+
+  const brandGroup = el('div', 'design-group');
+  brandGroup.append(el('h3', 'design-heading', 'School branding (optional)'));
+  const logoRow = el('div', 'design-logo-row');
+  if (design.logo) {
+    const logo = document.createElement('img');
+    logo.className = 'design-logo-preview';
+    logo.alt = 'School logo';
+    logo.src = design.logo;
+    logoRow.append(logo);
+  }
+  const logoBtn = el('label', 'btn ghost small file-btn', design.logo ? 'Replace logo' : 'Upload logo');
+  const logoInput = document.createElement('input');
+  logoInput.type = 'file';
+  logoInput.accept = 'image/*';
+  logoInput.hidden = true;
+  logoInput.addEventListener('change', () => {
+    const file = logoInput.files && logoInput.files[0];
+    logoInput.value = '';
+    if (file) onLogo(file);
+  });
+  logoBtn.append(logoInput);
+  logoRow.append(logoBtn);
+  if (design.logo) {
+    const remove = el('button', 'btn ghost small', 'Remove');
+    remove.type = 'button';
+    remove.addEventListener('click', onLogoRemove);
+    logoRow.append(remove);
+  }
+  brandGroup.append(logoRow);
+
+  pairRow.append(accentGroup, brandGroup);
+  wrap.append(pairRow);
 
   wrap.append(el('h3', 'design-heading', 'Illustrations'));
 
@@ -873,35 +934,6 @@ export function renderDesignEditor(
   );
   sourceRow.append(sourceLabel, sourceSelect, sourceHint);
   wrap.append(sourceRow);
-
-  wrap.append(el('h3', 'design-heading', 'School branding (optional)'));
-  const logoRow = el('div', 'design-logo-row');
-  if (design.logo) {
-    const logo = document.createElement('img');
-    logo.className = 'design-logo-preview';
-    logo.alt = 'School logo';
-    logo.src = design.logo;
-    logoRow.append(logo);
-  }
-  const logoBtn = el('label', 'btn ghost small file-btn', design.logo ? 'Replace logo' : 'Upload logo');
-  const logoInput = document.createElement('input');
-  logoInput.type = 'file';
-  logoInput.accept = 'image/*';
-  logoInput.hidden = true;
-  logoInput.addEventListener('change', () => {
-    const file = logoInput.files && logoInput.files[0];
-    logoInput.value = '';
-    if (file) onLogo(file);
-  });
-  logoBtn.append(logoInput);
-  logoRow.append(logoBtn);
-  if (design.logo) {
-    const remove = el('button', 'btn ghost small', 'Remove');
-    remove.type = 'button';
-    remove.addEventListener('click', onLogoRemove);
-    logoRow.append(remove);
-  }
-  wrap.append(logoRow);
 
   container.append(wrap);
 }
