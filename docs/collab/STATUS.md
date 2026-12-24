@@ -21,8 +21,9 @@ _Last updated: OpenCode Phase 2 code landed on `fix/release-verify`; live matrix
     untracked. BOW monolith split deferred (low-priority/content-risk).
   - Z-11 blocked: expanded `scripts/verify-live.mjs` (7 cases incl. Kinder,
     SHS, English/Filipino, quiz 0/5/10/20, all kit combos, Gemini image smoke
-    and best-effort FLUX smoke) but the env `GEMINI_API_KEY` is rejected as
-    invalid before any case runs. Needs a valid key to complete live evidence.
+    and best-effort FLUX smoke) with matrix coverage tests; 100/100 tests pass.
+    The env `GEMINI_API_KEY` is rejected as invalid before any case runs; needs
+    a valid key to complete live evidence.
 - **Antigravity (`ui/release-clarity`, pending):**
   - Z-13 UI: add `#bow-review-note` and `#ai-review-note` markup/CSS per
     `CONTRACT.md`; run browser QA at 1440/900/390.

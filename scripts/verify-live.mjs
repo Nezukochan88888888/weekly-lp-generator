@@ -12,6 +12,8 @@
  *
  * The key is read from the environment and never printed.
  */
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { CONFIG } from '../js/config.js';
 import { getTemplate, dayLabelsFor } from '../js/templates.js';
 import { buildResponseSchema, buildKitSchema } from '../js/schema.js';
@@ -20,7 +22,7 @@ import { GeminiClient } from '../js/gemini.js';
 import { normalizeAI, normalizeKit, validateIR, worksheetSyncIssues } from '../js/ir.js';
 import { generateSlideImages, geminiImageProvider, hfSpaceImageProvider } from '../js/imagegen.js';
 
-const CASES = [
+export const CASES = [
   {
     id: 'ilaw-weekly-full',
     template: 'ilaw',
@@ -317,4 +319,8 @@ function quizFormat(count) {
   return count ? `${count} quiz items` : 'no quiz';
 }
 
-main();
+const isMain =
+  process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+if (isMain) {
+  await main();
+}

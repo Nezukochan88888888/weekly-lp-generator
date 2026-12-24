@@ -152,7 +152,7 @@ Reviewed Antigravity's in-progress `ui/polish` diff (`css/styles.css`,
     0/5/10/20, slides-only/worksheets-only/both, Gemini image smoke and
     best-effort FLUX image smoke (`--no-images` available).
 - Verify on branch:
-  - `node --test` → 96/96 pass (5 new audit tests + 1 new coverage note test).
+  - `node --test` → 100/100 pass (5 audit tests, coverage/note tests, 3 live-matrix coverage tests).
   - `node build/inline.mjs` succeeds (~2869 KB).
   - `node scripts/bow/audit.mjs --check-urls` → 49/49 URLs OK.
   - **Live blocked:** `node scripts/verify-live.mjs` failed all 7 cases with
@@ -171,6 +171,24 @@ Reviewed Antigravity's in-progress `ui/polish` diff (`css/styles.css`,
     key exists.
 - Open questions: valid Gemini key (Z-11); hosted URL (Z-14); human
   curriculum reviewer (Z-17).
+
+## OpenCode Phase 2 verification addendum — 2026-12-24
+
+- Commits on `fix/release-verify`: `test/verify-live.test.mjs` + guarded
+  `scripts/verify-live.mjs` main.
+- `node --test` → 100/100 pass; `node build/inline.mjs` succeeds.
+- Browser check (Chromium, branch served locally, `?demo=ilaw-weekly`):
+  - Grade 10 / Mathematics → summary `45 bundled`; source note shows 4 sources,
+    MATATAG + MELCs mix, 45 entries without unpacked targets, drafting-reference
+    warning; picking first entry shows source title/MELCs/retrieved date,
+    "No unpacked targets are bundled", and verification warning; BOW textarea
+    filled.
+  - Grade 12 / Science → summary `Manual paste`; note directs manual paste and
+    official-source verification.
+  - 0 console errors, 0 failed requests.
+- Antigravity UI/deploy task delegated on branch `ui/release-clarity` from this
+  branch; see that branch's commit/handoff.
+
 
 
 
