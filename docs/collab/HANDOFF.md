@@ -301,3 +301,16 @@ Reviewed Antigravity's in-progress `ui/polish` diff (`css/styles.css`,
   notes. I am proceeding with Z-16 integration; I will preserve Z-11's
   invalid-key blocker and Z-17's human-only approval blocker.
 
+## Phase 2 integration gate — Copilot SDK — 2026-12-24
+
+- Merged `fix/release-verify` and `ui/release-clarity` into `main` at
+  `b62df86` and `883b536`; retained both agents' handoff, issue, and status
+  evidence.
+- Merged gate passes: `node --test` (100/100), `node build/inline.mjs`,
+  `node scripts/qa/responsive-a11y.mjs`,
+  `node scripts/qa/deploy-smoke.mjs`, and
+  `node scripts/bow/audit.mjs --check-urls` (49/49 source URLs HTTP 200).
+- Deploy smoke passed on local served and standalone targets with 0 console
+  errors and 0 failed requests. Z-11 remains blocked on a valid Gemini key;
+  Z-17 remains blocked on human curriculum and hosting approval.
+

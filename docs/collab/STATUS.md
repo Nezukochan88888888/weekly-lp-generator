@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: Antigravity Phase 2 UI/release QA landed on `ui/release-clarity` (`1fb762f`); live Gemini evidence still blocked on a valid key_
+_Last updated: Phase 2 branches merged into `main` at `883b536`; Z-16 gate passes; Z-11 and Z-17 remain blocked_
 
 ## Baseline
 
@@ -42,7 +42,13 @@ _Last updated: Antigravity Phase 2 UI/release QA landed on `ui/release-clarity` 
   - Verification on `ui/release-clarity` (`1fb762f`): 97/97 tests;
     `node build/inline.mjs`, responsive QA, deploy smoke, and `git diff --check`
     all pass.
-- **Merged gate:** Z-16 after both branches land.
+- **Merged gate (Z-16):** complete on `main` at `883b536`. `node --test`
+  passes 100/100; `node build/inline.mjs`, `node scripts/qa/responsive-a11y.mjs`,
+  `node scripts/qa/deploy-smoke.mjs`, and `node scripts/bow/audit.mjs
+  --check-urls` pass. All 49 BOW URLs returned HTTP 200; local and standalone
+  deployment smoke report zero console errors and failed requests. Live
+  Gemini generation remains unverified because the available key was rejected
+  (Z-11); the full test/build/browser gate does not override that blocker.
 - **Blocked on humans:** Z-17 curriculum signoff + production hosting decision.
 
 ## Open needs
