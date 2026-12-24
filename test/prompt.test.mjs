@@ -183,3 +183,60 @@ test('quiz instruction follows the requested item count', () => {
   }).prompt;
   assert.match(odd, /exactly 5 multiple-choice/);
 });
+
+test('lesson prompt describes only the requested companion materials and worksheet codes', () => {
+  const template = getTemplate('4as');
+  const daily = dayLabelsFor('daily');
+  const slidesOnly = buildPrompt({
+    meta: { ...meta, schedule: 'daily' },
+    template,
+    dayLabels: daily,
+    slides: true,
+    worksheets: false,
+  });
+  const slidesText = `${slidesOnly.system}\n${slidesOnly.prompt}`;
+  assert.match(slidesText, /slide deck/);
+  assert.doesNotMatch(slidesText, /worksheet|WS-\d/i);
+
+  const sheetsOnly = buildPrompt({
+    meta: { ...meta, schedule: 'daily' },
+    template,
+    dayLabels: daily,
+    slides: false,
+    worksheets: true,
+  });
+  const sheetsText = `${sheetsOnly.system}\n${sheetsOnly.prompt}`;
+  assert.match(sheetsText, /worksheets/);
+  assert.match(sheetsText, /WS-1/);
+  assert.doesNotMatch(sheetsText, /slide deck/i);
+
+  const weeklySheets = buildPrompt({
+    meta,
+    template: getTemplate('ilaw'),
+    dayLabels: dayLabelsFor('weekly'),
+    slides: false,
+    worksheets: true,
+  });
+  assert.match(weeklySheets.system, /WS-1/);
+  assert.match(weeklySheets.system, /WS-4/);
+});
+
+test('kit prompt describes only the requested companion materials', () => {
+  const plan = {
+    meta: { ...meta, schedule: 'daily' },
+    days: dayLabelsFor('daily'),
+    sections: [],
+  };
+
+  const slidesOnly = buildKitPrompt({ plan, slides: true, worksheets: false });
+  assert.match(slidesOnly.prompt, /- slides:/);
+  assert.doesNotMatch(slidesOnly.prompt, /WORKSHEET CODES|- worksheets:/);
+  assert.doesNotMatch(slidesOnly.prompt, /Synchronization check/);
+  assert.doesNotMatch(slidesOnly.system, /On activity slides|- Worksheets:|whole week/);
+
+  const sheetsOnly = buildKitPrompt({ plan, slides: false, worksheets: true });
+  assert.match(sheetsOnly.prompt, /WORKSHEET CODES/);
+  assert.match(sheetsOnly.prompt, /- worksheets:/);
+  assert.doesNotMatch(sheetsOnly.prompt, /- slides:|Deck self-check/);
+  assert.doesNotMatch(sheetsOnly.system, /Deck arc|speaker notes|Engagement for/);
+});

@@ -99,7 +99,7 @@ function truncatePromptText(text, max) {
 
 function scheduleRules(dayLabels, withWorksheets) {
   if (dayLabels.length === 1) {
-    return '- Single session: one coherent lesson with a clear beginning, middle and end. If worksheets are generated they use code WS-1.';
+    return `- Single session: one coherent lesson with a clear beginning, middle and end.${withWorksheets ? ' Worksheets use code WS-1.' : ''}`;
   }
   const ws = (code) => (withWorksheets ? ` (citing Worksheet ${code})` : '');
   return [
@@ -214,9 +214,13 @@ export function buildPrompt({
   }
 
   if (slides || worksheets) {
+    const materials = [slides && 'slide deck', worksheets && 'worksheets'].filter(Boolean).join(' and ');
+    const worksheetRule = worksheets
+      ? ' Cite worksheet codes where the schedule above requires them.'
+      : '';
     lines.push(
       '',
-      'Companion materials (slide deck, worksheets) will be generated in a later step from this plan, so label your activities clearly (for example "Activity 1: Fraction Sort") and cite worksheet codes where the schedule above requires them.'
+      `Companion materials (${materials}) will be generated in a later step from this plan, so label your activities clearly (for example "Activity 1: Fraction Sort").${worksheetRule}`
     );
   }
 
@@ -273,28 +277,54 @@ export function buildKitPrompt({ plan, slides = true, worksheets = true }) {
   const dayLabels = plan.days || ['Day 1'];
   const codes = worksheetCodesFor(dayLabels.length);
   const languageRule = LANGUAGE_RULES[meta.language] || LANGUAGE_RULES.English;
+  const scope = dayLabels.length > 1 ? 'week' : 'lesson';
+  const materials = [
+    slides && 'a 16:9 presentation deck',
+    worksheets && 'photocopy-ready student worksheets',
+  ]
+    .filter(Boolean)
+    .join(' and ');
+
+  const rules = [
+    "- Everything must be fully based on the lesson plan above (which is based on the teacher's lesson details and references): every fact, name, date, number, competency code, local reference and example must come from it. Do not invent new content - only shorten and reorganize it for learners.",
+  ];
+  if (slides) {
+    rules.push(
+      '- Write learner-facing slide text in the same language as the lesson plan.',
+      `- Slides are a SUMMARY of the whole ${scope} for learners, not a copy of the plan: one idea per slide, and a learner who watches the deck should remember the ${scope}.`,
+      `- Deck arc is mandatory: an opening ${scope}-at-a-glance slide (essential question + big idea), then for each day a day-divider slide plus 1-2 key-idea slides, ${worksheets ? 'then an activity slide for every worksheet code, ' : ''}a "What we learned" recap slide, and a closing slide (reflection question or quiz teaser).`,
+      '- Titles are short and punchy (max 8 words). Bullets are max 5, each max 12 words, student-readable. Prefer questions, examples and local context over long definitions copied from the plan.',
+      `- Pick the layout that fits: big-idea (one memorable statement), vocabulary (term: definition pairs), comparison (exactly two "Label: detail" bullets), recap (closing summary),${worksheets ? ' activity (a worksheet is shown),' : ''} quote (a line worth pausing on), otherwise bullets-image or bullets.`,
+      '- Set image to one built-in illustration id that depicts what the slide is actually about (its topic, day or activity), or an empty string. Never use random decorative art.'
+    );
+    if (worksheets) {
+      rules.push(
+        '- On activity slides, display the exact worksheet directions/items the students will see, and set worksheetCode.'
+      );
+    } else {
+      rules.push('- No worksheets are generated, so leave every slide worksheetCode empty and do not cite worksheet codes.');
+    }
+    rules.push(
+      '- Every slide must have speaker notes: the full teacher script, guide questions and answer keys. Never put the script on the slide itself.'
+    );
+  }
+  if (worksheets) {
+    rules.push(
+      `- Worksheets: photocopy-ready, matching the exact activities cited in the plan${slides ? ' and shown on the slides' : ''}. Clear student directions, numbered items, and a separate complete answer key.`
+    );
+  }
+  rules.push("- Do not include learners' real names or personal data.", '- Do not invent DepEd memo numbers or references.');
 
   const system = [
     DEPED_CONTEXT,
     '',
     'YOUR TASK',
-    'You are generating the companion classroom materials for a finished DepEd lesson plan: a 16:9 presentation deck and photocopy-ready student worksheets that are synchronized 1-to-1 with each other and with the plan.',
+    `You are generating companion classroom materials for a finished DepEd lesson plan: ${materials}. Everything must stay synchronized with the plan.`,
     LEVEL_GUIDES[gradeBand(meta.gradeLevel)],
-    ENGAGEMENT_GUIDES[gradeBand(meta.gradeLevel)],
+    ...(slides ? [ENGAGEMENT_GUIDES[gradeBand(meta.gradeLevel)]] : []),
     languageRule,
     'RULES',
-    '- Everything must be fully based on the lesson plan above (which is based on the teacher\'s lesson details and references): every fact, name, date, number, competency code, local reference and example on a slide or worksheet must come from it. Do not invent new content - only shorten and reorganize it for learners.',
-    '- Write learner-facing slide text in the same language as the lesson plan.',
-    '- Slides are a SUMMARY of the whole week for learners, not a copy of the plan: one idea per slide, and a learner who watches the deck should remember the week.',
-    '- Deck arc is mandatory: an opening week-at-a-glance slide (essential question + big idea), then for each day a day-divider slide plus 1-2 key-idea slides, then an activity slide for every worksheet code, a "What we learned" recap slide, and a closing slide (reflection question or quiz teaser).',
-    '- Titles are short and punchy (max 8 words). Bullets are max 5, each max 12 words, student-readable. Prefer questions, examples and local context over long definitions copied from the plan.',
-    '- Pick the layout that fits: big-idea (one memorable statement), vocabulary (term: definition pairs), comparison (exactly two "Label: detail" bullets), recap (closing summary), activity (a worksheet is shown), quote (a line worth pausing on), otherwise bullets-image or bullets.',
-    '- Set image to one built-in illustration id that depicts what the slide is actually about (its topic, day or activity), or an empty string. Never use random decorative art.',
-    '- On activity slides, display the exact worksheet directions/items the students will see, and set worksheetCode.',
-    '- Every slide must have speaker notes: the full teacher script, guide questions and answer keys. Never put the script on the slide itself.',
-    '- Worksheets: photocopy-ready, matching the exact activities cited in the plan and shown on the slides. Clear student directions, numbered items, and a separate complete answer key.',
-    '- Do not include learners\' real names or personal data.',
-    '- Do not invent DepEd memo numbers or references.',
+    ...rules,
   ].join('\n');
 
   const lines = [planDigest(plan), '', 'DAY LABELS IN ORDER', dayLabels.join(', ')];
@@ -321,13 +351,17 @@ export function buildKitPrompt({ plan, slides = true, worksheets = true }) {
       );
     }
   }
-  lines.push(
-    '',
-    'Synchronization check before you answer: every WS code cited in the plan must appear in the worksheets, and every activity slide showing a worksheet must reference the same code.'
-  );
+  if (worksheets) {
+    lines.push(
+      '',
+      slides
+        ? 'Synchronization check before you answer: every WS code cited in the plan must appear in the worksheets, and every activity slide showing a worksheet must reference the same code.'
+        : 'Synchronization check before you answer: every WS code cited in the plan must appear in the worksheets.'
+    );
+  }
   if (slides) {
     lines.push(
-      'Deck self-check before you answer: every slide must earn its place in the week summary; if a slide only repeats a plan sentence, replace it with a question, an example, or one big idea.'
+      `Deck self-check before you answer: every slide must earn its place in the ${scope} summary; if a slide only repeats a plan sentence, replace it with a question, an example, or one big idea.`
     );
   }
 

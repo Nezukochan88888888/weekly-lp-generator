@@ -343,8 +343,10 @@ Reviewed Antigravity's in-progress `ui/polish` diff (`css/styles.css`,
     `4as-daily-shs11-flux-image` with `--no-images` (plan 5s, kit 8s,
     5 slides, 1 worksheet).
   - WARN: `4as-daily-slides10` generated 10 quiz items and 5 slides but its
-    plan cited `WS-1` although worksheets were not requested (model quality
-    artifact on the lite model; schema/kit checks otherwise passed).
+    plan cited `WS-1` although worksheets were not requested. Root cause found
+    and fixed: prompts always mentioned worksheets/`WS-*` codes and the daily
+    schedule rule always gave `WS-1`; see prompt scoping follow-up below.
+    Live recheck needs a working key/quota.
   - WARN: `ilaw-daily-kinder-gemini-image` generated plan/kit (4 slides,
     1 worksheet) but Gemini image generation returned HTTP 429 because
     `gemini-3-pro-image` has free-tier limit 0 for this key. All tested image
@@ -372,4 +374,24 @@ Reviewed Antigravity's in-progress `ui/polish` diff (`css/styles.css`,
 - Remaining external needs: paid/reset Gemini quota for full default-model
   matrix plus Gemini image/FLUX smoke; optional real hosted URL for Z-14;
   Z-17 human curriculum signoff and owner hosting approval.
+
+## OpenCode prompt scoping follow-up — 2026-12-24
+
+- Fixed the `4as-daily-slides10` `WS-1` WARN root cause in `js/prompt.js`:
+  - `buildPrompt` now describes only the requested companion material(s) and
+    only asks for worksheet-code citations when worksheets are requested.
+  - `buildKitPrompt` now tailors its task, rules, required output and sync
+    checks to slides-only, worksheets-only, or both; daily deck wording uses
+    "lesson" instead of "week".
+  - Daily `scheduleRules` only mentions `WS-1` when worksheets are requested.
+- Added two prompt-scoping tests in `test/prompt.test.mjs`.
+- Gate rerun: `node --test` passes 102/102; `node build/inline.mjs` writes
+  2871.7 KB; `node scripts/qa/responsive-a11y.mjs` and
+  `node scripts/qa/deploy-smoke.mjs` pass; `node scripts/bow/audit.mjs
+  --check-urls` reports 49/49 source URLs HTTP 200.
+- Live re-confirmation of the slides-only case still requires a working Gemini
+  key/quota; the temporary key file was deleted after the prior live run. No
+  other code-side gaps remain from `PROJECT-QUALITY-REPORT.md`; only external
+  quota/hosting/human-approval blockers remain (Z-11 quota/image, Z-14 hosted
+  URL, Z-17 signoff).
 

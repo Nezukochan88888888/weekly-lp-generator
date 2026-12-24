@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: Phase 2 branches merged into `main` at `883b536` (Z-16 gate passes). A user-supplied Gemini key was accepted and live CLI/browser QA ran: 1/7 default-model case passed before free-tier quota exhaustion, the full matrix was exercised on `gemini-3.1-flash-lite` (5 PASS, 2 WARN), and the browser live flow passed. Gemini image models have free-tier quota 0 and FLUX Space was unresponsive; Z-11 and Z-17 remain blocked on external quotas/approvals._
+_Last updated: Phase 2 branches merged into `main` at `883b536`, then live QA and follow-up prompt scoping committed. A user-supplied Gemini key was accepted and live CLI/browser QA ran: 1/7 default-model case passed before free-tier quota exhaustion, the full matrix was exercised on `gemini-3.1-flash-lite` (5 PASS, 2 WARN), and the browser live flow passed. The slides-only `WS-1` warning was traced to prompts describing worksheets/codes even when worksheets were not requested and fixed with tests; remaining gaps are external Gemini image/default-model quota, the optional hosted URL for Z-14, and Z-17 human/hosting approval._
 
 ## Baseline
 
@@ -67,6 +67,14 @@ _Last updated: Phase 2 branches merged into `main` at `883b536` (Z-16 gate passe
   deployment smoke report zero console errors and failed requests. Copilot
   recorded its integration gate in `main`; OpenCode's final branch includes
   the same merged tree plus live QA updates.
+- **Prompt scoping follow-up (OpenCode):** fixed `buildPrompt`/`buildKitPrompt`
+  so slides-only runs never mention worksheets or `WS-*` codes, and
+  worksheets-only runs never mention slides/decks; daily schedule rules now
+  only specify `WS-1` when worksheets are requested. Added prompt tests
+  (`test/prompt.test.mjs`); `node --test` passes 102/102,
+  `node build/inline.mjs` writes 2871.7 KB, responsive/a11y QA and deploy
+  smoke pass local + standalone, and `node scripts/bow/audit.mjs --check-urls`
+  reports 49/49 HTTP 200.
 - **Blocked on humans:** Z-17 curriculum signoff + production hosting decision.
 
 ## Open needs
