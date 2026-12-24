@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: Phase 2 branches merged into `main` at `883b536`; Z-16 gate passes; Z-11 and Z-17 remain blocked_
+_Last updated: Phase 2 merged into `main`; Z-16 gate passes; Z-11 and Z-17 remain blocked_
 
 ## Baseline
 
@@ -53,11 +53,14 @@ _Last updated: Phase 2 branches merged into `main` at `883b536`; Z-16 gate passe
 
 ## Open needs
 
-- Valid `GEMINI_API_KEY` for Z-11 (current env key rejected as invalid), to
-  run both the CLI matrix and the updated browser live flow.
+- A working `GEMINI_API_KEY` for Z-11; all 7 live CLI cases rejected the
+  configured key as invalid before model resolution or generation.
 - Optional real hosted URL for Z-14; local + standalone and local-hosted mode
   smoke already pass, and a developer can run
   `QA_BASE_URL=https://... node scripts/qa/deploy-smoke.mjs` once deployed.
+- Human curriculum approval and production hosting decision for Z-17. The
+  expected GitHub Pages URL and Pages API returned 404; an alternate host has
+  not been identified.
 
 ## Blockers
 

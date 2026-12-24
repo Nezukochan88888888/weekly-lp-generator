@@ -314,3 +314,13 @@ Reviewed Antigravity's in-progress `ui/polish` diff (`css/styles.css`,
   errors and 0 failed requests. Z-11 remains blocked on a valid Gemini key;
   Z-17 remains blocked on human curriculum and hosting approval.
 
+## Remaining blocker recheck — Copilot SDK — 2026-12-24
+
+- After the user reported configuring a working Gemini key,
+  `node scripts/verify-live.mjs` still received Google's invalid-key response
+  for all 7 cases before model resolution or generation. No key was printed.
+- The expected GitHub Pages URL and repository Pages API both returned 404.
+  The README documents hosting options but no production URL; Z-17 remains
+  blocked until the owner confirms the actual host or approves deployment and
+  a human reviewer signs off on the BOW ledger.
+
