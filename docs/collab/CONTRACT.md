@@ -2,15 +2,39 @@
 
 ## Branches and ownership
 
+### Phase 2 — release zeroing (active)
+
 | Agent | Worktree / branch | Owns |
+|---|---|---|
+| Antigravity | `ui/release-clarity` | `index.html`, `css/styles.css`, `scripts/qa/*` |
+| OpenCode | `fix/release-verify` | `js/app.js`, `js/bow.js`, `js/editor.js`, `js/ir.js`, `js/kit-ops.js`, `scripts/verify-live.mjs`, `scripts/bow/*`, `test/*.test.mjs`, `.gitignore`, release notes in `README.md` |
+| Both | `docs/collab/*` | Update only your own entries; no drive-by rewrites |
+
+### Phase 1 — UI/UX zeroing (complete, merged)
+
+| Agent | Worktree / branch | Owned |
 |---|---|---|
 | Antigravity | `ui/polish` | `index.html`, `css/styles.css`, `scripts/qa/*` |
 | OpenCode | `fix/logic-tests` | `js/app.js`, `js/editor.js`, `js/ir.js`, `js/kit-ops.js`, `test/*.test.mjs` |
-| Both | `docs/collab/*` | Update only your own entries; no drive-by rewrites |
 
 - `main` is the shared integration baseline (committed before parallel work).
 - One writer per file at a time. Cross-boundary needs go through `HANDOFF.md`.
 - Never rewrite or reset another agent's work. Commit before handoff.
+- Phase 2 starts from `main` at or after `e6a4307` plus the Phase 2 docs setup commit.
+
+## Phase 2 DOM hooks and copy
+
+- `#bow-review-note` inside `#bow-picker`: static warning that bundled BOW
+  entries are a drafting reference only and must be verified against the
+  official DepEd source and current school curriculum.
+- `#ai-review-note` near the Generate action/form: persistent reminder that
+  generated plans are drafting aids requiring teacher verification of
+  competency codes, curriculum alignment, and answer keys.
+- Existing `#bow-summary-count` and `#bow-source-note` remain the dynamic
+  coverage/source lines populated by `js/app.js`. Do not remove or rename them.
+- `scripts/qa/deploy-smoke.mjs` supports `QA_BASE_URL` (optional) or a first
+  argument URL; with no URL it verifies the local served site and the built
+  `dist/deped-lesson-plan.html` standalone file.
 
 ## Preserved selectors (must keep working)
 

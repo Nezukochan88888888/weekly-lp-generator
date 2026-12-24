@@ -111,3 +111,20 @@ Reviewed Antigravity's in-progress `ui/polish` diff (`css/styles.css`,
 - Zeroing board: Z-01 through Z-10 all `done`. Branch `main` ahead of
   `origin/main` by 5 commits (not pushed).
 
+## Phase 2 release-zeroing setup — OpenCode — 2026-12-24
+
+- Added Z-11–Z-17 to `ISSUES.md`, updated `CONTRACT.md` ownership/hooks and
+  `STATUS.md`.
+- Branches: OpenCode `fix/release-verify`; Antigravity `ui/release-clarity`.
+- OpenCode scope: Z-11 (`scripts/verify-live.mjs`), Z-12 (`scripts/bow/*`,
+  tests/ledger), Z-13 logic in `js/bow.js`/`js/app.js`, Z-15 `.gitignore` +
+  optional BOW data split.
+- Antigravity scope: Z-13 markup/CSS (`#bow-review-note`,
+  `#ai-review-note`), Z-14 `scripts/qa/deploy-smoke.mjs`.
+- Verify after both land: `node --test`, `node build/inline.mjs`,
+  `node scripts/qa/responsive-a11y.mjs`, `node scripts/qa/deploy-smoke.mjs`,
+  live matrix evidence in `HANDOFF.md`.
+- Open questions: real hosted URL for Z-14 (optional `QA_BASE_URL`); human
+  curriculum reviewer for Z-17.
+
+

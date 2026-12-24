@@ -1,33 +1,36 @@
 # Status
 
-_Last updated: merged to main at 59e44a0; Z-01–Z-10 all done and verified_
+_Last updated: Phase 2 release-zeroing setup on `main` (OpenCode starting Z-11/Z-12/Z-13 logic/Z-15; Antigravity to take Z-13 UI/Z-14)_
 
 ## Baseline
 
-- Branch `main` commit `Baseline: Antigravity UI/UX organization pass` contains
-  the implementation of the Antigravity UI/UX plan plus its uncommitted QA fixes
-  (privacy copy, `imageSource` default `gemini`, blank-form rebuild, review note).
-- Full suite at baseline: 83/83 passing.
+- Phase 1 (Z-01–Z-10) complete and merged. `main` at `e6a4307` (clean,
+  matches `origin/main`).
+- Tests at Phase 1 close: 90/90 passing; standalone build succeeds;
+  `scripts/qa/responsive-a11y.mjs` passes at 1440/900/390 plus print,
+  reduced-motion and a11y checks.
 
-## Current work
+## Phase 2 workstreams
 
-- **OpenCode (`fix/logic-tests`):** Z-01–Z-06 and Z-09 done. Added
-  `js/kit-ops.js` + `test/kit-ops.test.mjs`, updated `js/app.js`, `js/editor.js`,
-  `test/export.test.mjs`. 90/90 tests pass; build succeeds; browser QA passed
-  with 0 console errors.
-- **Antigravity (`ui/polish`):** Z-07, Z-08, and Z-10 done. Added sticky
-  mobile/tablet `.form-actions` + `#preview-panel` jump link, updated empty-state
-  CTA copy to `Generate kit`, styled `.kit-add-btn:disabled`, added
-  `prefers-reduced-motion` CSS, and added `scripts/qa/responsive-a11y.mjs`
-  (real Chromium QA caught & fixed `.btn.mobile-jump-preview` cascade). All 90/90
-  tests, standalone build, and 1440/900/390 + print + reduced-motion browser
-  checks pass with 0 console errors. Merged `ui/polish` into `main` at `59e44a0`
-  and verified independently (Z-01–Z-10 complete).
+- **OpenCode (`fix/release-verify`):** Z-11 live Gemini CLI matrix,
+  Z-12 BOW audit tooling/ledger, Z-13 BOW logic/copy helpers, Z-15 hygiene.
+- **Antigravity (`ui/release-clarity`):** Z-13 BOW/AI review markup and CSS,
+  Z-14 deployment/standalone smoke QA script.
+- **Merged gate:** Z-16 integration verification after both branches land.
+- **Blocked on humans:** Z-17 curriculum signoff and production hosting
+  decision.
 
-## Scope decisions assumed (reversible by product owner)
+## Prerequisites / working assumptions
 
-- Keep baseline privacy copy, `imageSource` default, and blank-form rebuild.
+- `GEMINI_API_KEY` is available in the OpenCode shell for live verification
+  (never logged).
+- Generated PPTX under `tools and examples/output/` is treated as disposable
+  and will be untracked/ignored; reference materials stay tracked.
+- No public hosting URL was supplied; Z-14 verifies local site + standalone
+  build and accepts `QA_BASE_URL` for a later hosted smoke.
+- BOW data split (Finding 8) is evaluated under Z-15 only if content parity is
+  provable; otherwise documented as deferred.
 
 ## Blockers
 
-- None.
+- Z-17 only: human curriculum review and hosting approval.
