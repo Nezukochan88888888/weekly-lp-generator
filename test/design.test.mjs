@@ -58,10 +58,11 @@ test('normalizeDesign keeps the three deck styles and rejects unknown ones', () 
 });
 
 test('normalizeDesign keeps the image source setting', () => {
-  assert.equal(normalizeDesign(null).imageSource, 'auto');
+  assert.equal(normalizeDesign(null).imageSource, 'gemini');
+  assert.equal(normalizeDesign({ imageSource: 'auto' }).imageSource, 'auto');
   assert.equal(normalizeDesign({ imageSource: 'gemini' }).imageSource, 'gemini');
   assert.equal(normalizeDesign({ imageSource: 'free' }).imageSource, 'free');
-  assert.equal(normalizeDesign({ imageSource: 'nope' }).imageSource, 'auto');
+  assert.equal(normalizeDesign({ imageSource: 'nope' }).imageSource, 'gemini');
 });
 
 test('resolveDesign applies the accent over the theme', () => {

@@ -33,12 +33,12 @@
         <details class="form-block" id="api-block">
           <summary>
             <span>Gemini API key</span>
-            <span class="summary-note">Required to generate</span>
+            <span class="summary-note" id="api-summary-note">Required to generate</span>
           </summary>
           <p class="hint">
             Get a free key from <strong>Google AI Studio</strong> using a personal Gmail account.
             Your key stays in this browser and is only sent to Google.
-            The free art option also sends slide prompts to a public Hugging Face Space.
+            Slide illustrations default to Gemini; the free Hugging Face option is off unless you choose it in Design.
           </p>
           <label class="field">
             <span>API key</span>
@@ -64,7 +64,7 @@
         </details>
 
         <div class="form-block">
-          <h2 class="block-title">Lesson details</h2>
+          <h2 class="block-title">1. Class &amp; format</h2>
 
           <div class="grid-2">
             <label class="field">
@@ -133,42 +133,10 @@
               <input name="week" placeholder="Week 3 · Aug 12–16" />
             </label>
           </div>
+        </div>
 
-          <label class="field">
-            <span>Learning competency (with code)</span>
-            <textarea name="competency" rows="2" placeholder="e.g., AP4AAB-Ic-2: Natutukoy ang relatibong lokasyon..."></textarea>
-          </label>
-
-          <label class="field">
-            <span>Three-Term Budget of Work (BOW) entry (optional)</span>
-            <textarea
-              name="bow"
-              rows="2"
-              placeholder="Paste the BOW row, e.g., Term 1 · Week 3 · AP4AAB-Ic-2: Natutukoy ang relatibong lokasyon..."
-            ></textarea>
-          </label>
-
-          <div class="bow-picker" id="bow-picker">
-            <label class="field">
-              <span>Search bundled BOW entries (optional)</span>
-              <input id="bow-filter" placeholder="e.g., permutation, Week 3, EN7LIT, transcription" />
-            </label>
-            <label class="field">
-              <span>Curriculum</span>
-              <select id="bow-curriculum"></select>
-            </label>
-            <div class="grid-2">
-              <label class="field">
-                <span>Bundled BOW period</span>
-                <select id="bow-period"></select>
-              </label>
-              <label class="field">
-                <span>Bundled BOW entry</span>
-                <select id="bow-entry"></select>
-              </label>
-            </div>
-            <p class="hint" id="bow-source-note"></p>
-          </div>
+        <div class="form-block">
+          <h2 class="block-title">2. This week's lesson</h2>
 
           <label class="field">
             <span>Topic / title</span>
@@ -181,33 +149,76 @@
           </label>
 
           <label class="field">
-            <span>Classroom context</span>
+            <span>Learning competency (with code)</span>
+            <textarea name="competency" rows="2" placeholder="e.g., AP4AAB-Ic-2: Natutukoy ang relatibong lokasyon..."></textarea>
+          </label>
+
+          <details class="bow-disclosure" id="bow-picker">
+            <summary>
+              <span>Find in bundled BOW</span>
+              <span class="summary-note" id="bow-summary-count">Optional</span>
+            </summary>
+            <label class="field">
+              <span>Search entries</span>
+              <input id="bow-filter" placeholder="e.g., permutation, Week 3, EN7LIT" />
+            </label>
+            <label class="field">
+              <span>Curriculum</span>
+              <select id="bow-curriculum"></select>
+            </label>
+            <div class="grid-2">
+              <label class="field">
+                <span>Period</span>
+                <select id="bow-period"></select>
+              </label>
+              <label class="field">
+                <span>Entry</span>
+                <select id="bow-entry"></select>
+              </label>
+            </div>
+            <p class="hint" id="bow-source-note"></p>
+          </details>
+
+          <label class="field">
+            <span>Three-Term BOW entry (optional)</span>
             <textarea
-              name="context"
-              rows="3"
-              placeholder="e.g., 45 learners, no projector, chalk-and-board only, mixed reading levels"
+              name="bow"
+              rows="2"
+              placeholder="Paste the BOW row, or pick from bundled entries above."
             ></textarea>
           </label>
 
-          <label class="check">
-            <input name="quiz" type="checkbox" checked />
-            <span>Include a formative quiz with answer key</span>
-          </label>
           <label class="field">
-            <span>Quiz items</span>
-            <select name="quizLength" id="quiz-length">
+            <span>Classroom context</span>
+            <textarea
+              name="context"
+              rows="2"
+              placeholder="e.g., 45 learners, no projector, chalk-and-board only, mixed reading levels"
+            ></textarea>
+          </label>
+        </div>
+
+        <div class="form-block">
+          <h2 class="block-title">3. Kit outputs</h2>
+
+          <div class="quiz-output-row">
+            <label class="check">
+              <input name="quiz" type="checkbox" checked />
+              <span>Formative quiz with answer key</span>
+            </label>
+            <select name="quizLength" id="quiz-length" aria-label="Quiz items">
               <option value="5">5 items</option>
               <option value="10">10 items</option>
               <option value="20">20 items</option>
             </select>
-          </label>
+          </div>
           <label class="check">
             <input name="slides" type="checkbox" checked />
-            <span>Include slide deck (PowerPoint with speaker notes)</span>
+            <span>Slide deck (PowerPoint with speaker notes)</span>
           </label>
           <label class="check">
             <input name="worksheets" type="checkbox" checked />
-            <span>Include student worksheets (WS-1…, with answer keys)</span>
+            <span>Student worksheets (WS-1…, with answer keys)</span>
           </label>
         </div>
 
@@ -277,24 +288,28 @@
             </select>
           </label>
         </details>
+
+        <div class="form-actions">
+          <button id="btn-generate" class="btn primary" type="button">Generate kit</button>
+          <button id="btn-blank" class="btn" type="button">Blank form</button>
+        </div>
       </aside>
 
       <section class="panel preview-panel">
         <div class="preview-toolbar">
           <div class="toolbar-group">
-            <button id="btn-generate" class="btn primary" type="button">Generate</button>
-            <button id="btn-blank" class="btn" type="button">Blank form</button>
-            <button id="btn-demo" class="btn ghost" type="button">Demo</button>
+            <button id="btn-export" class="btn primary" type="button" disabled>Export Plan (.docx)</button>
+            <button id="btn-print" class="btn" type="button" disabled>Print</button>
+            <span id="paper-indicator" class="toolbar-meta">A4</span>
           </div>
           <div class="toolbar-group">
-            <button id="btn-export" class="btn" type="button" disabled>Word (.docx)</button>
-            <button id="btn-print" class="btn" type="button" disabled>Print</button>
-            <button id="btn-save-json" class="btn ghost" type="button" disabled>Backup</button>
+            <button id="btn-demo" class="btn ghost" type="button">Demo</button>
+            <button id="btn-save-json" class="btn ghost" type="button" disabled>Save backup</button>
             <label class="btn ghost file-btn">
               Restore
               <input id="file-restore" type="file" accept="application/json,.json" hidden />
             </label>
-            <button id="btn-new" class="btn ghost" type="button">New</button>
+            <button id="btn-new" class="btn ghost danger-ghost" type="button">Clear kit</button>
           </div>
         </div>
 
@@ -317,7 +332,7 @@
             Worksheets <span class="tab-count" id="worksheets-count">0</span>
           </button>
           <button class="tab" data-tab="design" role="tab" aria-selected="false" type="button">
-            Design
+            Kit Design
           </button>
         </nav>
 
@@ -335,7 +350,7 @@
             <ul class="empty-list">
               <li>Review and edit every generated section before printing.</li>
               <li>Weekly plans export landscape; daily plans portrait.</li>
-              <li>Your data stays in this browser.</li>
+              <li>Drafts stay in this browser; lesson details are sent to Gemini only when you generate.</li>
             </ul>
           </div>
         </div>

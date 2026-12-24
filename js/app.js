@@ -221,8 +221,21 @@ function syncBowPicker() {
 
 function updateBowSourceNote() {
   const note = $('#bow-source-note');
-  if (!note) return;
+  const summaryCount = $('#bow-summary-count');
   const entry = bowEntryById($('#bow-entry').value);
+  const grade = String(state.form.gradeLevel || '');
+  const subject = state.form.subject || '';
+
+  if (summaryCount) {
+    if (!subject.trim()) {
+      summaryCount.textContent = 'Choose subject';
+    } else {
+      const total = bowEntriesFor({ grade, subject }).length;
+      summaryCount.textContent = total ? `${total} bundled` : 'Manual paste';
+    }
+  }
+
+  if (!note) return;
   if (entry) {
     const source = bowSource(entry.sourceId);
     note.textContent = source
@@ -230,16 +243,14 @@ function updateBowSourceNote() {
       : 'Bundled BOW entry.';
     return;
   }
-  const grade = String(state.form.gradeLevel || '');
-  const subject = state.form.subject || '';
   if (!subject.trim()) {
     note.textContent = 'Choose a subject to see bundled Budget of Work entries.';
     return;
   }
   const count = bowEntriesFor({ grade, subject }).length;
   note.textContent = count
-    ? `${count} bundled BOW entr${count === 1 ? 'y' : 'ies'} for this grade and subject. Picking one fills the BOW field above.`
-    : 'No bundled BOW for this grade and subject yet - paste the BOW row above instead.';
+    ? `${count} bundled BOW entr${count === 1 ? 'y' : 'ies'} for this grade and subject. Picking one fills the BOW field below.`
+    : 'No bundled BOW for this grade and subject yet - paste the BOW row below instead.';
 }
 
 /** Fills the BOW field (and an empty competency field) from the picked entry. */
@@ -287,6 +298,7 @@ function onFormInput(event) {
   if (name === 'paper') {
     state.settings.paper = value;
     persist.settings();
+    updateToolbarState();
   } else if (name === 'model') {
     state.settings.model = String(value || '').trim();
     persist.settings();
@@ -298,6 +310,9 @@ function onFormInput(event) {
     persistFormSoon();
   }
   syncDependentFields();
+  if (name === 'template' || name === 'schedule') {
+    syncBlankPlanToForm();
+  }
 }
 
 function collectMeta() {
@@ -354,20 +369,27 @@ function setActiveTab(tab) {
 function updateToolbarState() {
   const hasPlan = Boolean(state.ir);
   const exportButton = $('#btn-export');
+  const paperIndicator = $('#paper-indicator');
   if (activeTab === 'slides') {
-    exportButton.textContent = 'PowerPoint (.pptx)';
+    exportButton.textContent = 'Export Slides (.pptx)';
     exportButton.disabled = !(hasPlan && state.slides.length);
   } else if (activeTab === 'worksheets') {
-    exportButton.textContent = 'Word (.docx)';
+    exportButton.textContent = 'Export Worksheets (.docx)';
     exportButton.disabled = !(hasPlan && state.worksheets.length);
-  } else if (activeTab === 'design') {
-    exportButton.textContent = 'Word (.docx)';
-    exportButton.disabled = !hasPlan;
   } else {
-    exportButton.textContent = 'Word (.docx)';
+    exportButton.textContent = 'Export Plan (.docx)';
     exportButton.disabled = !hasPlan;
   }
-  $('#btn-print').disabled = !hasPlan || activeTab !== 'plan';
+  if (paperIndicator) {
+    paperIndicator.hidden = activeTab === 'slides' || activeTab === 'design';
+    paperIndicator.textContent = state.settings.paper || 'A4';
+  }
+  const printButton = $('#btn-print');
+  printButton.disabled = !hasPlan || activeTab !== 'plan';
+  printButton.title =
+    activeTab === 'plan'
+      ? 'Print the lesson plan'
+      : 'Switch to the Lesson Plan tab to print';
   $('#btn-save-json').disabled = !hasPlan;
 }
 
@@ -378,12 +400,52 @@ function renderPlanPanel() {
   });
 }
 
+function updateWorksheetSyncBanner() {
+  const note = $('#worksheets-editor .kit-sync-note');
+  const toolbar = $('#worksheets-editor .kit-toolbar');
+  if (!toolbar) return;
+  const statusWrap = toolbar.querySelector('.kit-jump-group');
+  if (!statusWrap) return;
+  const missing = state.ir ? worksheetSyncIssues(state.ir, state.worksheets) : [];
+  if (missing.length) {
+    const text = `Referenced in the lesson plan but missing here: ${missing.join(', ')}.`;
+    if (note) {
+      note.textContent = text;
+    } else {
+      const next = document.createElement('p');
+      next.className = 'kit-sync-note';
+      next.textContent = text;
+      statusWrap.append(next);
+    }
+  } else if (note) {
+    note.remove();
+  }
+}
+
 function renderKitEditors() {
+  const missingWorksheets = state.ir ? worksheetSyncIssues(state.ir, state.worksheets) : [];
   renderSlidesEditor($('#slides-editor'), state.slides, {
     days: state.ir ? state.ir.days : [],
     subject: state.form.subject || '',
     gradeLevel: state.form.gradeLevel || '',
     design: state.design,
+    onAddSlide: () => {
+      const defaultDay = state.ir?.days?.[0] || state.slides[state.slides.length - 1]?.day || 'Monday';
+      state.slides.push({
+        day: defaultDay,
+        type: 'content',
+        title: 'New slide',
+        bullets: [],
+        notes: '',
+        worksheetCode: '',
+        layout: 'auto',
+        image: '',
+      });
+      updateTabCounts();
+      updateToolbarState();
+      saveDraftSoon();
+      return state.slides.length - 1;
+    },
     onChange: () => {
       updateTabCounts();
       updateToolbarState();
@@ -391,9 +453,26 @@ function renderKitEditors() {
     },
   });
   renderWorksheetsEditor($('#worksheets-editor'), state.worksheets, {
-    onChange: () => {
+    missingWorksheets,
+    onAddWorksheet: () => {
+      const nextCode = `WS-${state.worksheets.length + 1}`;
+      state.worksheets.push({
+        code: nextCode,
+        title: 'New worksheet',
+        directions: '',
+        items: [],
+        answerKey: [],
+      });
       updateTabCounts();
       updateToolbarState();
+      renderKitEditors();
+      saveDraftSoon();
+    },
+    onChange: (meta) => {
+      updateTabCounts();
+      updateToolbarState();
+      if (meta?.rerender) renderKitEditors();
+      else if (meta?.refreshSync) updateWorksheetSyncBanner();
       saveDraftSoon();
     },
   });
@@ -632,6 +711,53 @@ async function generatePlan() {
   }
 }
 
+function isBlankPlan(ir) {
+  if (!ir) return false;
+  if (state.slides.length || state.worksheets.length) return false;
+  if (ir.quiz?.items?.length) return false;
+  return !String(ir.declaration || '').trim();
+}
+
+function blankPlanHasEdits(ir) {
+  if (!ir || !Array.isArray(ir.sections)) return false;
+  return ir.sections.some((section) =>
+    (section.values || []).some((value) =>
+      Array.isArray(value) ? value.some((item) => String(item || '').trim()) : Boolean(String(value || '').trim())
+    )
+  );
+}
+
+function syncBlankPlanToForm() {
+  if (!isBlankPlan(state.ir)) return;
+  const previousTemplate = state.ir.meta?.template;
+  const previousSchedule = state.ir.meta?.schedule;
+  const nextTemplate = state.form.template;
+  const nextSchedule = state.form.schedule;
+  if (previousTemplate === nextTemplate && previousSchedule === nextSchedule) return;
+
+  if (blankPlanHasEdits(state.ir)) {
+    const ok = window.confirm(
+      'Switching template or schedule will rebuild the blank form and clear what you typed. Continue?'
+    );
+    if (!ok) {
+      state.form.template = previousTemplate || nextTemplate;
+      state.form.schedule = previousSchedule || nextSchedule;
+      const templateEl = $('#template-select');
+      const scheduleEl = $('#schedule-select');
+      if (templateEl) templateEl.value = state.form.template;
+      if (scheduleEl) scheduleEl.value = state.form.schedule;
+      persistFormSoon();
+      syncDependentFields();
+      return;
+    }
+  }
+
+  const meta = collectMeta();
+  const template = getTemplate(meta.template);
+  const dayLabels = dayLabelsFor(meta.schedule);
+  setPlan(blankIR(meta, template, dayLabels));
+}
+
 function makeBlankForm() {
   const meta = collectMeta();
   const template = getTemplate(meta.template);
@@ -643,24 +769,29 @@ function makeBlankForm() {
 
 function updateApiStatus(kind) {
   const pill = $('#api-status');
+  const note = $('#api-summary-note');
   const hasKey = Boolean(state.apiKey.trim());
   if (kind === 'ok') {
     pill.dataset.state = 'ok';
     pill.textContent = 'Connected';
+    if (note) note.textContent = 'Connected';
     return;
   }
   if (kind === 'checking') {
     pill.dataset.state = 'checking';
     pill.textContent = 'Checking…';
+    if (note) note.textContent = 'Checking…';
     return;
   }
   if (kind === 'error') {
     pill.dataset.state = 'error';
     pill.textContent = 'Key problem';
+    if (note) note.textContent = 'Needs attention';
     return;
   }
   pill.dataset.state = hasKey ? 'saved' : 'missing';
   pill.textContent = hasKey ? 'Key saved' : 'No API key';
+  if (note) note.textContent = hasKey ? 'Key saved' : 'Required to generate';
 }
 
 async function saveAndTestKey() {
@@ -687,6 +818,8 @@ async function saveAndTestKey() {
     const model = await client.resolveModel();
     state.settings.model = model;
     persist.settings();
+    const modelEl = $('input[name="model"]');
+    if (modelEl) modelEl.value = model;
     updateApiStatus('ok');
     $('#api-message').textContent = `Connected. ${models.length} models available. Default model: ${model}`;
     toast('Gemini connection works.', 'success');

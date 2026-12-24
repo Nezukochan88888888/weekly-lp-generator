@@ -281,6 +281,15 @@ export function renderPlan(container, ir, { onChange = () => {}, template = null
   container.replaceChildren();
   const doc = el('article', 'plan-doc');
   doc.append(editorDocHeader(ir));
+  if (String(ir.declaration || '').trim()) {
+    doc.append(
+      el(
+        'p',
+        'doc-review-note',
+        'Draft for review. Verify competency codes, curriculum alignment, and answer keys against your school’s official guide before submission.'
+      )
+    );
+  }
   doc.append(editorMainTable(ir, { onChange, template }));
   if (ir.quiz.items.length) doc.append(editorQuiz(ir, onChange));
   doc.append(editorDeclaration(ir, onChange));
@@ -315,48 +324,146 @@ function editorRemoveButton(onClick) {
   return button;
 }
 
-/** Editable slide deck outline with per-slide illustration and layout. */
+/** Editable slide deck outline grouped by day with collapsible cards. */
 export function renderSlidesEditor(
   container,
   slides,
-  { days = [], subject = '', gradeLevel = '', design = null, onChange = () => {} } = {}
+  {
+    days = [],
+    subject = '',
+    gradeLevel = '',
+    design = null,
+    onChange = () => {},
+    onAddSlide = null,
+    openIndex = 0,
+  } = {}
 ) {
   container.replaceChildren();
   const resolved = resolveDesign(design);
   const colors = resolved.theme.colors;
   const autoId = illustrationForSubject(subject, gradeLevel);
-  const view = { days, subject, gradeLevel, design, onChange };
+  const rerender = (nextOpenIndex = -1) =>
+    renderSlidesEditor(container, slides, {
+      days,
+      subject,
+      gradeLevel,
+      design,
+      onChange,
+      onAddSlide,
+      openIndex: nextOpenIndex,
+    });
   const list = el('div', 'kit-list');
+
+  const uniqueDays = [];
+  slides.forEach((slide) => {
+    const dayLabel = String(slide?.day || 'Unassigned').trim() || 'Unassigned';
+    if (!uniqueDays.includes(dayLabel)) uniqueDays.push(dayLabel);
+  });
+
+  if (slides.length || onAddSlide) {
+    const toolbar = el('div', 'kit-toolbar');
+    const jumpGroup = el('div', 'kit-jump-group');
+    uniqueDays.forEach((dayLabel) => {
+      const slug = `slide-day-${dayLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+      const chip = el('button', 'kit-jump-link', dayLabel);
+      chip.type = 'button';
+      chip.addEventListener('click', () => {
+        const target = container.querySelector(`#${slug}`);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      jumpGroup.append(chip);
+    });
+    toolbar.append(jumpGroup);
+    if (onAddSlide) {
+      const addBtn = el('button', 'btn small', '+ Add slide');
+      addBtn.type = 'button';
+      addBtn.addEventListener('click', () => {
+        const nextIndex = onAddSlide();
+        rerender(typeof nextIndex === 'number' ? nextIndex : slides.length - 1);
+      });
+      toolbar.append(addBtn);
+    }
+    list.append(toolbar);
+  }
+
   if (!slides.length) {
     list.append(
-      el('p', 'kit-empty', 'No slides yet. Generate a plan with "Include slide deck" checked, or load the demo.')
+      el('p', 'kit-empty', 'No slides yet. Generate a plan with "Slide deck" checked, load the demo, or add a slide above.')
     );
   }
 
+  let currentDay = null;
   slides.forEach((slide, index) => {
-    const card = el('div', 'kit-card slide-card');
-    const head = el('div', 'kit-card-head');
-    head.append(el('span', 'kit-badge', `Slide ${index + 1}`));
-    head.append(
-      editorRemoveButton(() => {
-        slides.splice(index, 1);
-        onChange();
-        renderSlidesEditor(container, slides, view);
-      })
-    );
-    card.append(head);
+    const dayLabel = String(slide?.day || 'Unassigned').trim() || 'Unassigned';
+    if (dayLabel !== currentDay) {
+      currentDay = dayLabel;
+      const slug = `slide-day-${dayLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+      const heading = el('h3', 'kit-day-heading', dayLabel);
+      heading.id = slug;
+      list.append(heading);
+    }
 
+    const card = document.createElement('details');
+    card.className = 'kit-card slide-card';
+    if (index === openIndex) card.open = true;
+
+    const summary = el('summary', 'slide-card-summary');
+    const meta = el('div', 'slide-card-meta');
+    meta.append(el('span', 'kit-badge', `Slide ${index + 1}`));
+    const summaryTitle = el('span', 'slide-card-title', slide.title || 'Untitled slide');
+    const summaryType = el('span', 'slide-card-type', slide.type === 'divider' ? 'Divider' : 'Content');
+    meta.append(summaryTitle, summaryType);
+
+    const actions = el('div', 'slide-card-actions');
+    const upBtn = el('button', 'btn ghost small', '↑');
+    upBtn.type = 'button';
+    upBtn.title = 'Move slide up';
+    upBtn.setAttribute('aria-label', `Move slide ${index + 1} up`);
+    upBtn.disabled = index === 0;
+    upBtn.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (index === 0) return;
+      [slides[index - 1], slides[index]] = [slides[index], slides[index - 1]];
+      onChange();
+      rerender(index - 1);
+    });
+    const downBtn = el('button', 'btn ghost small', '↓');
+    downBtn.type = 'button';
+    downBtn.title = 'Move slide down';
+    downBtn.setAttribute('aria-label', `Move slide ${index + 1} down`);
+    downBtn.disabled = index === slides.length - 1;
+    downBtn.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (index >= slides.length - 1) return;
+      [slides[index], slides[index + 1]] = [slides[index + 1], slides[index]];
+      onChange();
+      rerender(index + 1);
+    });
+    const removeBtn = editorRemoveButton((event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      slides.splice(index, 1);
+      onChange();
+      rerender(-1);
+    });
+    actions.append(upBtn, downBtn, removeBtn, el('span', 'slide-card-chevron', '▾'));
+    summary.append(meta, actions);
+    card.append(summary);
+
+    const body = el('div', 'slide-card-body');
     const dayOptions = (days.length ? days : [slide.day]).map((day) => [day, day]);
-    card.append(
+    const metaRow = el('div', 'grid-2');
+    metaRow.append(
       editorField(
         'Day',
         editorSelect(dayOptions, slide.day, (value) => {
           slide.day = value;
           onChange();
+          rerender(index);
         })
-      )
-    );
-    card.append(
+      ),
       editorField(
         'Type',
         editorSelect(
@@ -367,12 +474,14 @@ export function renderSlidesEditor(
           slide.type,
           (value) => {
             slide.type = value;
+            summaryType.textContent = value === 'divider' ? 'Divider' : 'Content';
             onChange();
           }
         )
       )
     );
-    card.append(
+    body.append(metaRow);
+    body.append(
       editorField(
         'Title',
         editorInput({
@@ -380,6 +489,7 @@ export function renderSlidesEditor(
           placeholder: 'Slide title',
           onChange: (value) => {
             slide.title = value;
+            summaryTitle.textContent = value.trim() || 'Untitled slide';
             onChange();
           },
         })
@@ -393,9 +503,10 @@ export function renderSlidesEditor(
     thumbImg.alt = '';
     thumbImg.src = customImage ? slide.image : illustrationPreviewUri(pickerId, colors);
     thumb.append(thumbImg);
-    card.append(thumb);
+    body.append(thumb);
 
-    card.append(
+    const visualRow = el('div', 'grid-2');
+    visualRow.append(
       editorField(
         'Illustration',
         editorSelect(
@@ -407,19 +518,7 @@ export function renderSlidesEditor(
             onChange();
           }
         )
-      )
-    );
-    if (customImage) {
-      const clear = el('button', 'btn ghost small', 'Remove custom image');
-      clear.type = 'button';
-      clear.addEventListener('click', () => {
-        slide.image = '';
-        onChange();
-        renderSlidesEditor(container, slides, view);
-      });
-      card.append(clear);
-    }
-    card.append(
+      ),
       editorField(
         'Layout',
         editorSelect(
@@ -432,8 +531,19 @@ export function renderSlidesEditor(
         )
       )
     );
+    body.append(visualRow);
+    if (customImage) {
+      const clear = el('button', 'btn ghost small', 'Remove custom image');
+      clear.type = 'button';
+      clear.addEventListener('click', () => {
+        slide.image = '';
+        onChange();
+        rerender(index);
+      });
+      body.append(clear);
+    }
 
-    card.append(
+    body.append(
       editorField(
         'Bullets (one per line)',
         editorTextarea({
@@ -446,7 +556,7 @@ export function renderSlidesEditor(
         })
       )
     );
-    card.append(
+    body.append(
       editorField(
         'Speaker notes',
         editorTextarea({
@@ -459,7 +569,7 @@ export function renderSlidesEditor(
         })
       )
     );
-    card.append(
+    body.append(
       editorField(
         'Worksheet code',
         editorInput({
@@ -472,31 +582,65 @@ export function renderSlidesEditor(
         })
       )
     );
+    card.append(body);
     list.append(card);
   });
 
   container.append(list);
 }
 
-/** Editable worksheets with answer keys. */
-export function renderWorksheetsEditor(container, worksheets, { onChange = () => {} } = {}) {
+/** Editable worksheets with answer keys and live plan sync status. */
+export function renderWorksheetsEditor(
+  container,
+  worksheets,
+  { onChange = () => {}, onAddWorksheet = null, missingWorksheets = [] } = {}
+) {
   container.replaceChildren();
   const list = el('div', 'kit-list');
+
+  if (worksheets.length || onAddWorksheet || missingWorksheets.length) {
+    const toolbar = el('div', 'kit-toolbar');
+    const statusWrap = el('div', 'kit-jump-group');
+    if (missingWorksheets.length) {
+      statusWrap.append(
+        el(
+          'p',
+          'kit-sync-note',
+          `Referenced in the lesson plan but missing here: ${missingWorksheets.join(', ')}.`
+        )
+      );
+    }
+    toolbar.append(statusWrap);
+    if (onAddWorksheet) {
+      const addBtn = el('button', 'btn small', '+ Add worksheet');
+      addBtn.type = 'button';
+      addBtn.addEventListener('click', () => {
+        onAddWorksheet();
+      });
+      toolbar.append(addBtn);
+    }
+    list.append(toolbar);
+  }
+
   if (!worksheets.length) {
     list.append(
-      el('p', 'kit-empty', 'No worksheets yet. Generate a plan with "Include worksheets" checked, or load the demo.')
+      el(
+        'p',
+        'kit-empty',
+        'No worksheets yet. Generate a plan with "Student worksheets" checked, load the demo, or add one above.'
+      )
     );
   }
 
   worksheets.forEach((sheet, index) => {
     const card = el('div', 'kit-card worksheet-card');
     const head = el('div', 'kit-card-head');
-    head.append(el('span', 'kit-badge', sheet.code || `Sheet ${index + 1}`));
+    const badge = el('span', 'kit-badge', sheet.code || `Sheet ${index + 1}`);
+    head.append(badge);
     head.append(
       editorRemoveButton(() => {
         worksheets.splice(index, 1);
-        onChange();
-        renderWorksheetsEditor(container, worksheets, { onChange });
+        onChange({ refreshSync: true, rerender: true });
       })
     );
     card.append(head);
@@ -509,7 +653,8 @@ export function renderWorksheetsEditor(container, worksheets, { onChange = () =>
           placeholder: 'WS-1',
           onChange: (value) => {
             sheet.code = value;
-            onChange();
+            badge.textContent = value.trim() || `Sheet ${index + 1}`;
+            onChange({ refreshSync: true });
           },
         })
       )
@@ -634,8 +779,8 @@ export function renderDesignEditor(
   wrap.append(el('h3', 'design-heading', 'PowerPoint style'));
   const deckStyleRow = el('div', 'deck-style-row');
   [
-    ['storybook', 'Illustrated storybook', 'Large art, paper-like framing and richer visual composition.'],
-    ['full-bleed', 'Full-bleed illustrated', 'Edge-to-edge AI art with readable caption bands - the richest look.'],
+    ['storybook', 'Illustrated storybook', 'Large art, paper-like framing and balanced visual composition.'],
+    ['full-bleed', 'Full-bleed illustrated', 'Edge-to-edge art with readable caption bands.'],
     ['clean', 'Clean editable', 'Minimal native shapes with maximum writing space.'],
   ].forEach(([value, label, detail]) => {
     const option = el('button', `deck-style-card${design.deckStyle === value ? ' is-active' : ''}`);
@@ -650,6 +795,7 @@ export function renderDesignEditor(
   const accentRow = el('div', 'design-accent-row');
   const accentInput = document.createElement('input');
   accentInput.type = 'color';
+  accentInput.setAttribute('aria-label', 'Accent color');
   accentInput.value = design.accent || colors.accent;
   accentInput.addEventListener('change', () => onChange({ ...design, accent: accentInput.value }));
   const accentClear = el('button', 'btn ghost small', 'Use theme color');
@@ -658,6 +804,8 @@ export function renderDesignEditor(
   accentClear.addEventListener('click', () => onChange({ ...design, accent: '' }));
   accentRow.append(accentInput, accentClear);
   wrap.append(accentRow);
+
+  wrap.append(el('h3', 'design-heading', 'Illustrations'));
 
   const check = el('label', 'check');
   const checkbox = document.createElement('input');
@@ -689,27 +837,40 @@ export function renderDesignEditor(
   );
   wrap.append(aiCheck);
 
-  const sourceRow = el('div', 'design-source-row');
-  const sourceLabel = el('label', null, 'Image source');
+  const aiEnabled = design.aiIllustrations !== false;
+  const sourceRow = el('div', `design-source-row${aiEnabled ? '' : ' is-disabled'}`);
+  const sourceLabel = el('label', 'design-field-label', 'Image source');
   const sourceSelect = document.createElement('select');
+  sourceSelect.id = 'design-image-source';
+  sourceSelect.disabled = !aiEnabled;
+  sourceLabel.htmlFor = sourceSelect.id;
   [
-    ['auto', 'Auto – Gemini image model, then the free FLUX space'],
-    ['gemini', 'Gemini image model (your API key, needs image quota)'],
-    ['free', 'Free FLUX space (no key, shared community compute, slower)'],
+    ['gemini', 'Gemini image model (uses your API key)'],
+    ['auto', 'Gemini first, then free FLUX fallback (opt-in)'],
+    ['free', 'Free FLUX space only (no key, shared compute)'],
   ].forEach(([value, label]) => {
     const option = document.createElement('option');
     option.value = value;
     option.textContent = label;
     sourceSelect.append(option);
   });
-  sourceSelect.value = design.imageSource || 'auto';
+  sourceSelect.value = design.imageSource || 'gemini';
   sourceSelect.addEventListener('change', () =>
     onChange({ ...design, imageSource: sourceSelect.value })
   );
-  sourceRow.append(sourceLabel, sourceSelect);
+  const sourceHint = el(
+    'p',
+    'hint',
+    !aiEnabled
+      ? 'Turn on AI-generated slide illustrations above to choose a provider.'
+      : sourceSelect.value === 'gemini'
+        ? 'If your Gemini key has no image quota, slides keep the built-in illustrations.'
+        : 'The FLUX option sends slide prompts to a public Hugging Face Space (shared compute, slower).'
+  );
+  sourceRow.append(sourceLabel, sourceSelect, sourceHint);
   wrap.append(sourceRow);
 
-  wrap.append(el('h3', 'design-heading', 'School logo (optional)'));
+  wrap.append(el('h3', 'design-heading', 'School branding (optional)'));
   const logoRow = el('div', 'design-logo-row');
   if (design.logo) {
     const logo = document.createElement('img');

@@ -12,8 +12,8 @@ export const DEFAULT_DESIGN = {
   deckStyle: 'storybook',
   illustrations: { slides: true, plan: false },
   aiIllustrations: true,
-  // 'auto' = Gemini image model first, then the free FLUX space.
-  imageSource: 'auto',
+  // 'gemini' keeps slide prompts off shared third-party spaces unless opted in.
+  imageSource: 'gemini',
   logo: '',
 };
 
@@ -117,7 +117,9 @@ export function normalizeDesign(raw) {
   const logo =
     typeof source.logo === 'string' && /^data:image\//i.test(source.logo) ? source.logo : '';
   const deckStyle = ['clean', 'full-bleed'].includes(source.deckStyle) ? source.deckStyle : 'storybook';
-  const imageSource = ['gemini', 'free'].includes(source.imageSource) ? source.imageSource : 'auto';
+  const imageSource = ['auto', 'gemini', 'free'].includes(source.imageSource)
+    ? source.imageSource
+    : 'gemini';
   return {
     themeId,
     accent: isHexColor(source.accent) ? source.accent.toLowerCase() : '',
