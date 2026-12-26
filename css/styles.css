@@ -1411,6 +1411,13 @@ textarea[name="subtopics"] {
 /* ---------- Print ---------- */
 
 @media print {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
   body {
     background: #fff;
   }
