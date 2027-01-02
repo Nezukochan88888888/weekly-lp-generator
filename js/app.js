@@ -31,8 +31,10 @@ import {
   formatBowEntry,
 } from './bow.js';
 import { renderPlan, renderSlidesEditor, renderWorksheetsEditor, renderDesignEditor } from './editor.js';
+import { renderNotebookEditor } from './notebook-editor.js';
 import { exportDocx, exportSlidesPptx, exportWorksheetsDocx, printPlan } from './export.js';
 import { normalizeDesign } from './design.js';
+import { ecmkProfile, effectiveLanguageFor, subjectHint } from './subjects.js';
 import { defaultSlideDay, nextWorksheetCode } from './kit-ops.js';
 import { DEMOS } from './demo.js';
 import { $, $$, debounce, downloadText, readFileText, readFileDataUrl, compressImage } from './utils.js';
@@ -219,7 +221,44 @@ function syncDependentFields() {
   $('#track-field').hidden = !(grade === '11' || grade === '12');
   const quizLengthEl = $('#quiz-length');
   if (quizLengthEl) quizLengthEl.disabled = !state.form.quiz;
+  syncSubjectGuidance();
   syncBowPicker();
+}
+
+/**
+ * Shows the EC/MK strand hint and locks the plan language to the selected
+ * Grade 11 SSHS strand (Effective Communication = English, Mabisang
+ * Komunikasyon = Filipino). Other subjects leave the language choice free.
+ */
+function syncSubjectGuidance() {
+  const grade = String(state.form.gradeLevel || '');
+  const subject = state.form.subject || '';
+  const language = state.form.language || 'English';
+  const hintEl = $('#subject-hint');
+  const languageEl = $('select[name="language"]');
+  const hint = subjectHint(subject, grade, language);
+  if (hintEl) {
+    hintEl.textContent = hint;
+    hintEl.hidden = !hint;
+  }
+  const profile = ecmkProfile(subject, grade, language);
+  const locked = Boolean(profile?.gradeOk && profile?.lockedLanguage);
+  if (locked && state.form.language !== profile.language) {
+    state.form.language = profile.language;
+    persistFormSoon();
+  }
+  if (languageEl) {
+    if (locked) languageEl.value = profile.language;
+    languageEl.disabled = locked;
+  }
+}
+
+function issueSummary(issues) {
+  const shown = issues
+    .slice(0, 3)
+    .map((issue) => issue.message)
+    .join(' ');
+  return `${shown}${issues.length > 3 ? ` (+${issues.length - 3} more)` : ''}`;
 }
 
 /**
@@ -367,7 +406,7 @@ function collectMeta() {
     gradeLabel: gradeLabel(form.gradeLevel),
     trackStrand: form.trackStrand || '',
     subject: form.subject || '',
-    language: form.language || 'English',
+    language: effectiveLanguageFor(form.subject, form.gradeLevel, form.language || 'English'),
     quarter: form.quarter || '',
     week: form.week || '',
     dateRange: '',
@@ -404,7 +443,13 @@ function setActiveTab(tab) {
   $('#panel-plan').hidden = tab !== 'plan';
   $('#panel-slides').hidden = tab !== 'slides';
   $('#panel-worksheets').hidden = tab !== 'worksheets';
+  $('#panel-notebook').hidden = tab !== 'notebook';
   $('#panel-design').hidden = tab !== 'design';
+
+  if (tab === 'notebook' && state.ir) {
+    renderNotebookPanel();
+  }
+
   updateToolbarState();
 }
 
@@ -418,12 +463,15 @@ function updateToolbarState() {
   } else if (activeTab === 'worksheets') {
     exportButton.textContent = 'Export Worksheets (.docx)';
     exportButton.disabled = !(hasPlan && state.worksheets.length);
+  } else if (activeTab === 'notebook') {
+    exportButton.textContent = 'Export Slides (.pptx)';
+    exportButton.disabled = !(hasPlan && state.slides.length);
   } else {
     exportButton.textContent = 'Export Plan (.docx)';
     exportButton.disabled = !hasPlan;
   }
   if (paperIndicator) {
-    paperIndicator.hidden = activeTab === 'slides' || activeTab === 'design';
+    paperIndicator.hidden = activeTab === 'slides' || activeTab === 'design' || activeTab === 'notebook';
     paperIndicator.textContent = state.settings.paper || 'A4';
   }
   const printButton = $('#btn-print');
@@ -546,6 +594,16 @@ function renderDesignPanel() {
   });
 }
 
+function renderNotebookPanel() {
+  if (!state.ir) return;
+  renderNotebookEditor($('#notebook-panel'), {
+    ir: state.ir,
+    slides: state.slides,
+    worksheets: state.worksheets,
+    design: state.design,
+  });
+}
+
 async function addLogo(file) {
   try {
     const dataUrl = await readFileDataUrl(file);
@@ -575,6 +633,7 @@ function setExtras(slides, worksheets) {
   state.slides = slides;
   state.worksheets = worksheets;
   renderKitEditors();
+  if (activeTab === 'notebook') renderNotebookPanel();
   updateToolbarState();
   saveKitNow();
 }
@@ -619,7 +678,15 @@ function setBusy(busy, message = '') {
     'btn-new',
   ].forEach((id) => {
     const button = document.getElementById(id);
-    if (button) button.disabled = busy;
+    if (!button) return;
+    button.disabled = busy;
+    if (busy && id === 'btn-generate') {
+      if (!button.dataset.originalText) button.dataset.originalText = button.textContent;
+      button.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span> ' + button.dataset.originalText;
+    } else if (!busy && button.dataset.originalText) {
+      button.textContent = button.dataset.originalText;
+      delete button.dataset.originalText;
+    }
   });
   syncKitAddButtons();
   if (!busy) updateToolbarState();
@@ -675,6 +742,10 @@ async function generatePlan() {
       if (modelEl) modelEl.value = provider.model;
     }
     const ir = normalizeAI(aiJson, meta, template, dayLabels);
+    const planIssues = validateIR(ir, null, {
+      dayLabels,
+      quizLength: quiz ? quizLength : 0,
+    });
     setPlan(ir);
 
     if (wantSlides || wantWorksheets) {
@@ -734,25 +805,26 @@ async function generatePlan() {
             8000
           );
         } else if (issues.length) {
-          toast(
-            `Generated with review notes: ${issues
-              .slice(0, 3)
-              .map((issue) => issue.message)
-              .join(' ')}${issues.length > 3 ? ` (+${issues.length - 3} more)` : ''}`,
-            'info',
-            10000
-          );
+          toast(`Generated with review notes: ${issueSummary(issues)}`, 'info', 10000);
         } else {
           toast(`Lesson plan, slides, and worksheets are ready${artNote}.`, 'success', artNote ? 8000 : 4000);
         }
       } catch (kitError) {
         if (kitError?.code === 'cancelled') {
-          toast('Slides/worksheets generation cancelled. The lesson plan is still available.', 'info', 6000);
+          const note = planIssues.length ? ` Review notes: ${issueSummary(planIssues)}` : '';
+          toast(`Slides/worksheets generation cancelled. The lesson plan is still available.${note}`, 'info', 8000);
         } else {
           console.error(kitError);
-          toast(`Lesson plan ready, but slides/worksheets failed: ${kitError.message}`, 'error', 8000);
+          const note = planIssues.length ? ` Review notes: ${issueSummary(planIssues)}` : '';
+          toast(
+            `Lesson plan ready, but slides/worksheets failed: ${kitError.message}${note}`,
+            'error',
+            10000
+          );
         }
       }
+    } else if (planIssues.length) {
+      toast(`Lesson plan ready with review notes: ${issueSummary(planIssues)}`, 'info', 10000);
     } else {
       toast('Lesson plan ready. Review and edit before exporting.', 'success');
     }
@@ -901,7 +973,7 @@ async function doExport() {
   if (!state.ir) return;
   try {
     let filename;
-    if (activeTab === 'slides') filename = await exportSlidesPptx(kit());
+    if (activeTab === 'slides' || activeTab === 'notebook') filename = await exportSlidesPptx(kit());
     else if (activeTab === 'worksheets') filename = await exportWorksheetsDocx(kit(), { paper: state.settings.paper });
     else filename = await exportDocx(state.ir, { paper: state.settings.paper, design: state.design });
     toast(`Downloaded ${filename}.`, 'success');

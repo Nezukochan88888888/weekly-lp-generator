@@ -116,6 +116,7 @@
             <span>Subject / Learning Area</span>
             <input name="subject" list="subject-list" placeholder="e.g., Araling Panlipunan" />
           </label>
+          <p class="hint" id="subject-hint" hidden></p>
 
           <div class="grid-2">
             <label class="field">
@@ -162,7 +163,7 @@
           </label>
 
           <label class="field">
-            <span>Learning competency (with code)</span>
+            <span>Learning competency (include code if given)</span>
             <textarea name="competency" rows="2" placeholder="e.g., AP4AAB-Ic-2: Natutukoy ang relatibong lokasyon..."></textarea>
           </label>
 
@@ -194,7 +195,7 @@
               <strong>Drafting reference only.</strong> Bundled BOW entries are not an official
               curriculum issuance. Verify the curriculum, competency codes, competencies, and
               unpacked targets against the official DepEd source and your school&rsquo;s current
-              curriculum before use. Bundled curricula may mix MATATAG, MELCs, K-12, and
+              curriculum before use. Bundled curricula may mix MATATAG, MELCs, K-12, SSHS, and
               unspecified sources.
             </p>
           </details>
@@ -358,6 +359,9 @@
           <button class="tab" data-tab="worksheets" role="tab" aria-selected="false" type="button">
             Worksheets <span class="tab-count" id="worksheets-count">0</span>
           </button>
+          <button class="tab" data-tab="notebook" role="tab" aria-selected="false" type="button">
+            Notebook
+          </button>
           <button class="tab" data-tab="design" role="tab" aria-selected="false" type="button">
             Kit Design
           </button>
@@ -394,6 +398,10 @@
         <div id="panel-design" class="tab-panel preview-scroll" hidden>
           <div id="design-editor"></div>
         </div>
+
+        <div id="panel-notebook" class="tab-panel preview-scroll" hidden>
+          <div id="notebook-panel"></div>
+        </div>
       </section>
     </main>
 
@@ -416,6 +424,23 @@
       <option>Reading and Literacy</option>
       <option>Language</option>
       <option>EPP / TLE</option>
+      <option>Mabisang Komunikasyon</option>
+      <option>Effective Communication</option>
+      <option>Effective Communication and Mabisang Komunikasyon</option>
+      <option>Oral Communication</option>
+      <option>Reading and Writing</option>
+      <option>Komunikasyon at Pananaliksik sa Wika at Kulturang Pilipino</option>
+      <option>Pagbasa at Pagsusuri ng Iba't Ibang Teksto</option>
+      <option>General Mathematics</option>
+      <option>General Science</option>
+      <option>Life and Career Skills</option>
+      <option>Pag-aaral ng Kasaysayan at Lipunang Pilipino</option>
+      <option>Statistics and Probability</option>
+      <option>Earth and Life Science</option>
+      <option>Physical Science</option>
+      <option>Media and Information Literacy</option>
+      <option>Contemporary Philippine Arts from the Regions</option>
+      <option>Physical Education and Health</option>
       <option>Practical Research</option>
       <option>Personal Development</option>
       <option>Understanding Culture, Society and Politics</option>

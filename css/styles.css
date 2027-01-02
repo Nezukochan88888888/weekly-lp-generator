@@ -481,6 +481,23 @@ textarea:focus {
   cursor: not-allowed;
 }
 
+/* Button spinner */
+.btn-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: btn-spin 0.7s linear infinite;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+
+@keyframes btn-spin {
+  to { transform: rotate(360deg); }
+}
+
 .file-btn {
   position: relative;
   overflow: hidden;
@@ -1484,6 +1501,429 @@ textarea[name="subtopics"] {
   .quiz-item {
     page-break-inside: avoid;
     background: transparent;
+  }
+}
+
+/* ---------- Notebook tab ---------- */
+
+.notebook-panel {
+  display: grid;
+  grid-template-columns: 280px 1fr 320px;
+  gap: 12px;
+  height: calc(100vh - 200px);
+  min-height: 600px;
+}
+
+.notebook-sources {
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+  padding: 8px;
+  background: var(--surface-2);
+  border-radius: 8px;
+}
+
+.notebook-sources-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 4px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.notebook-sources-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.notebook-source-group {
+  margin-bottom: 12px;
+}
+
+.notebook-source-group-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-bottom: 6px;
+  padding: 0 4px;
+}
+
+.notebook-source-item {
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.1s ease;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.notebook-source-item:hover {
+  background: var(--surface);
+}
+
+.notebook-source-item.active {
+  background: var(--brand-soft);
+  border: 1px solid var(--brand);
+}
+
+.notebook-source-item-title {
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+
+.notebook-source-item-snippet {
+  font-size: 11px;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.notebook-chat {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+}
+
+.notebook-chat-header {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  border-radius: 8px 8px 0 0;
+}
+
+.notebook-chat-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.notebook-chat-subtitle {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.notebook-chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.notebook-message {
+  display: flex;
+  gap: 8px;
+  max-width: 85%;
+}
+
+.notebook-message.user {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+}
+
+.notebook-message.assistant {
+  align-self: flex-start;
+}
+
+.notebook-message-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.notebook-message.user .notebook-message-avatar {
+  background: var(--brand);
+  color: #fff;
+}
+
+.notebook-message.assistant .notebook-message-avatar {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.notebook-message-content {
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.notebook-message.user .notebook-message-content {
+  background: var(--brand);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+.notebook-message.assistant .notebook-message-content {
+  background: var(--surface-2);
+  color: var(--ink);
+  border-bottom-left-radius: 4px;
+  border: 1px solid var(--line);
+}
+
+.notebook-message-citations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.notebook-citation {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.1s ease;
+}
+
+.notebook-citation:hover {
+  background: var(--brand);
+  color: #fff;
+}
+
+.notebook-message-patches {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: rgba(15, 123, 63, 0.08);
+  border: 1px solid rgba(15, 123, 63, 0.2);
+  border-radius: 6px;
+  font-size: 11px;
+  font-family: monospace;
+}
+
+.notebook-chat-input-area {
+  padding: 12px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 0 0 8px 8px;
+}
+
+.notebook-chat-input-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.notebook-chat-input {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  resize: none;
+  min-height: 44px;
+  max-height: 120px;
+}
+
+.notebook-chat-input:focus {
+  outline: 2px solid rgba(0, 56, 168, 0.25);
+  border-color: var(--brand);
+}
+
+.notebook-chat-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.notebook-chat-btn {
+  padding: 8px 14px;
+  font-size: 12px;
+}
+
+.notebook-chat-btn.primary {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+
+.notebook-chat-btn.primary:hover {
+  background: var(--brand-dark);
+}
+
+.notebook-preview {
+  border-left: 1px solid var(--line);
+  overflow-y: auto;
+  padding: 8px;
+  background: var(--surface-2);
+  border-radius: 8px;
+}
+
+.notebook-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 4px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.notebook-preview-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.notebook-preview-deck {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.notebook-preview-slide {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 10px;
+  transition: border-color 0.1s ease, box-shadow 0.1s ease;
+}
+
+.notebook-preview-slide:hover {
+  border-color: var(--brand);
+  box-shadow: 0 2px 8px rgba(0, 56, 168, 0.1);
+}
+
+.notebook-preview-slide-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.notebook-preview-slide-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.notebook-preview-slide-title {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.notebook-preview-slide-meta {
+  display: flex;
+  gap: 6px;
+  font-size: 10px;
+}
+
+.notebook-preview-slide-tag {
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.notebook-preview-slide-tag.divider {
+  background: rgba(0, 56, 168, 0.1);
+  color: var(--brand);
+}
+
+.notebook-preview-slide-tag.content {
+  background: rgba(15, 123, 63, 0.1);
+  color: var(--success);
+}
+
+.notebook-preview-slide-tag.activity {
+  background: rgba(252, 209, 22, 0.15);
+  color: #b8860b;
+}
+
+.notebook-preview-slide-layout {
+  font-size: 10px;
+  color: var(--muted);
+  padding: 2px 6px;
+  background: var(--surface-2);
+  border-radius: 4px;
+}
+
+.notebook-preview-slide-bullets {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin-left: 32px;
+  padding-left: 8px;
+  border-left: 2px solid var(--line);
+}
+
+.notebook-preview-slide-bullets ul {
+  margin: 4px 0 0;
+  padding-left: 16px;
+}
+
+.notebook-preview-slide-bullets li {
+  margin: 2px 0;
+}
+
+.notebook-preview-empty {
+  text-align: center;
+  color: var(--muted);
+  padding: 40px 20px;
+  font-size: 13px;
+}
+
+@media (max-width: 1300px) {
+  .notebook-panel {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr auto;
+    height: auto;
+    min-height: 0;
+  }
+  .notebook-sources {
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+    max-height: 200px;
+  }
+  .notebook-preview {
+    border-left: none;
+    border-top: 1px solid var(--line);
+    max-height: 300px;
+  }
+}
+
+@media (max-width: 768px) {
+  .notebook-chat-messages {
+    padding: 8px;
+  }
+  .notebook-message {
+    max-width: 95%;
   }
 }
 

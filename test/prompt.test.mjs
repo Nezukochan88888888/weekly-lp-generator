@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildKitPrompt, buildPrompt, curriculumSource, gradeBand } from '../js/prompt.js';
+import {
+  buildKitPrompt,
+  buildPrompt,
+  curriculumSource,
+  gradeBand,
+  subjectGuidance,
+  weeklySubjectGuidance,
+} from '../js/prompt.js';
 import { getTemplate, dayLabelsFor } from '../js/templates.js';
 
 const meta = {
@@ -55,6 +62,9 @@ test('each grade level cites its own curriculum guide', () => {
   assert.match(curriculumSource('K'), /MATATAG Kindergarten/);
   assert.match(curriculumSource('7'), /MATATAG Curriculum Guide for Grade 7/);
   assert.match(curriculumSource('11'), /Strengthened/);
+  assert.match(curriculumSource('11'), /DepEd Order No\. 017, s\. 2026/);
+  assert.match(curriculumSource('11'), /Grade 11 only/);
+  assert.match(curriculumSource('11'), /160 instructional hours/);
   assert.match(curriculumSource('12'), /MELCs/);
 
   const template = getTemplate('ilaw');
@@ -69,9 +79,74 @@ test('each grade level cites its own curriculum guide', () => {
     template,
     dayLabels: dayLabelsFor('daily'),
   }).system;
-  assert.match(g11, /Grade 11 \(DM 012, s\. 2026\)/);
+  assert.match(g11, /DepEd Order No\. 017, s\. 2026/);
+  assert.match(g11, /offered in Grade 11 only/);
   assert.match(g12, /2016 K to 12 Curriculum Guide and the Most Essential/);
   assert.doesNotMatch(g12, /The learners are in senior high school \(SSHS\)/);
+});
+
+test('subject focus covers Grade 11 core subjects and stays off other grades', () => {
+  for (const subject of ['Effective Communication', 'Mabisang Komunikasyon']) {
+    const guidance = subjectGuidance(subject, '11');
+    assert.match(guidance, /Effective Communication and Mabisang Komunikasyon/);
+    assert.match(guidance, /160 hours/);
+    assert.match(guidance, /80 hours for English and 80 hours for Filipino/);
+  }
+  assert.match(subjectGuidance('Oral Communication', '11'), /listening and speaking/);
+  assert.doesNotMatch(subjectGuidance('Oral Communication', '11'), /80 hours for English/);
+  assert.match(subjectGuidance('General Mathematics', '11'), /mathematics/);
+  assert.match(subjectGuidance('General Science', '11'), /science/);
+  assert.match(subjectGuidance('Life and Career Skills', '11'), /career/);
+  assert.match(
+    subjectGuidance('Pag-aaral ng Kasaysayan at Lipunang Pilipino', '11'),
+    /history/
+  );
+  assert.equal(subjectGuidance('General Mathematics', '10'), '');
+  assert.equal(subjectGuidance('Science', '11'), '');
+});
+
+test('weekly plan for Grade 11 core subjects gets subject-specific rules', () => {
+  const template = getTemplate('dll');
+  const base = {
+    ...meta,
+    schedule: 'weekly',
+    gradeLevel: '11',
+    gradeLabel: 'Grade 11',
+    subject: 'Effective Communication',
+  };
+  const weekly = buildPrompt({ meta: base, template, dayLabels: dayLabelsFor('weekly') }).system;
+  assert.match(weekly, /WEEKLY PLAN RULES FOR GRADE 11 EFFECTIVE COMMUNICATION AND MABISANG KOMUNIKASYON/);
+  assert.match(weekly, /English strand/);
+  assert.match(weekly, /Filipino strand/);
+  assert.match(weekly, /single BOW competency/);
+  assert.match(weekly, /performance task/);
+  assert.match(weekly, /rubric/);
+  assert.match(weekly, /sentence frames/);
+  // Each of the six Grade 11 core subjects gets its own weekly rules.
+  const cases = [
+    ['Mabisang Komunikasyon', 'WEEKLY PLAN RULES FOR GRADE 11 EFFECTIVE COMMUNICATION AND MABISANG KOMUNIKASYON'],
+    ['General Mathematics', 'WEEKLY PLAN RULES FOR GRADE 11 GENERAL MATHEMATICS'],
+    ['General Science', 'WEEKLY PLAN RULES FOR GRADE 11 GENERAL SCIENCE'],
+    ['Life and Career Skills', 'WEEKLY PLAN RULES FOR GRADE 11 LIFE AND CAREER SKILLS'],
+    ['Pag-aaral ng Kasaysayan at Lipunang Pilipino', 'WEEKLY PLAN RULES FOR GRADE 11 PAG-AARAL NG KASAYSAYAN AT LIPUNANG PILIPINO'],
+  ];
+  for (const [subject, heading] of cases) {
+    const note = weeklySubjectGuidance(subject, '11', dayLabelsFor('weekly'));
+    assert.ok(note.startsWith(heading), `missing weekly rules for ${subject}`);
+    assert.match(note, /single BOW competency/);
+    assert.match(note, /ESRU/);
+  }
+  // Not for daily plans, non-Grade 11, non-SSHS subjects, or other grade levels.
+  assert.equal(weeklySubjectGuidance('Effective Communication', '11', dayLabelsFor('daily')), '');
+  assert.equal(weeklySubjectGuidance('General Mathematics', '11', dayLabelsFor('daily')), '');
+  assert.equal(weeklySubjectGuidance('Effective Communication', '12', dayLabelsFor('weekly')), '');
+  assert.equal(weeklySubjectGuidance('Araling Panlipunan', '11', dayLabelsFor('weekly')), '');
+  const daily = buildPrompt({
+    meta: { ...base, schedule: 'daily' },
+    template: getTemplate('ilaw'),
+    dayLabels: dayLabelsFor('daily'),
+  }).system;
+  assert.doesNotMatch(daily, /WEEKLY PLAN RULES FOR/);
 });
 
 test('a Three-Term BOW entry is passed to the model', () => {
@@ -239,4 +314,127 @@ test('kit prompt describes only the requested companion materials', () => {
   assert.match(sheetsOnly.prompt, /- worksheets:/);
   assert.doesNotMatch(sheetsOnly.prompt, /- slides:|Deck self-check/);
   assert.doesNotMatch(sheetsOnly.system, /Deck arc|speaker notes|Engagement for/);
+});
+
+test('Grade 12 does not get Grade 11 SSHS subject rules', () => {
+  assert.equal(subjectGuidance('Effective Communication', '12'), '');
+  assert.equal(subjectGuidance('General Mathematics', '12'), '');
+  assert.equal(subjectGuidance('Science', '12'), '');
+  const template = getTemplate('ilaw');
+  const g12 = buildPrompt({
+    meta: {
+      ...meta,
+      gradeLevel: '12',
+      gradeLabel: 'Grade 12',
+      subject: 'Effective Communication',
+      language: 'English',
+    },
+    template,
+    dayLabels: dayLabelsFor('weekly'),
+  });
+  assert.doesNotMatch(g12.system, /WEEKLY PLAN RULES FOR GRADE 11|Grade 11 SSHS core subject/);
+  assert.match(g12.system, /2016 K to 12 Curriculum Guide/);
+});
+
+test('Mabisang Komunikasyon locks learner-facing content to Filipino', () => {
+  const template = getTemplate('ilaw');
+  const { system, prompt } = buildPrompt({
+    meta: {
+      ...meta,
+      gradeLevel: '11',
+      gradeLabel: 'Grade 11',
+      subject: 'Mabisang Komunikasyon',
+      language: 'English',
+      quarter: 'Term 2',
+    },
+    template,
+    dayLabels: dayLabelsFor('weekly'),
+  });
+  assert.match(system, /Mabisang Komunikasyon \(Filipino strand\)/);
+  assert.match(system, /Isulat ang lahat ng nilalamang pang-mag-aaral sa Filipino/);
+  assert.match(system, /do not mix the other strand/i);
+  assert.match(system, /Term 2 focus: academic and technical communication/);
+  assert.doesNotMatch(system, /Term 1 focus: personal/);
+  assert.match(system, /No competency code, week number, or unpacked targets are bundled/);
+  assert.match(prompt, /^Language: Filipino$/m);
+  assert.match(prompt, /do not invent codes/);
+});
+
+test('Effective Communication locks learner-facing content to English', () => {
+  const template = getTemplate('ilaw');
+  const { system, prompt } = buildPrompt({
+    meta: {
+      ...meta,
+      gradeLevel: '11',
+      gradeLabel: 'Grade 11',
+      subject: 'Effective Communication',
+      language: 'Filipino',
+      bow: 'Term 3 · Workplace Communication\nIdentify how language, tone, and structure suit professional audiences.',
+    },
+    template,
+    dayLabels: dayLabelsFor('weekly'),
+  });
+  assert.match(system, /Effective Communication \(English strand\)/);
+  assert.match(system, /Write all learner-facing content in English/);
+  assert.match(system, /Term 3 focus: workplace and professional communication/);
+  assert.match(prompt, /^Language: English$/m);
+});
+
+test('combined EC/MK subject uses the selected language as the strand', () => {
+  const template = getTemplate('ilaw');
+  const filipino = buildPrompt({
+    meta: {
+      ...meta,
+      gradeLevel: '11',
+      gradeLabel: 'Grade 11',
+      subject: 'Effective Communication and Mabisang Komunikasyon',
+      language: 'Filipino',
+      quarter: 'Term 1',
+    },
+    template,
+    dayLabels: dayLabelsFor('weekly'),
+  });
+  assert.match(filipino.system, /combined subject name; Language \(Filipino\) sets the strand/);
+  assert.match(filipino.system, /Mabisang Komunikasyon \(Filipino strand\)/);
+  assert.match(filipino.prompt, /^Language: Filipino$/m);
+
+  const english = buildPrompt({
+    meta: {
+      ...meta,
+      gradeLevel: '11',
+      gradeLabel: 'Grade 11',
+      subject: 'EC/MK',
+      language: 'English',
+      quarter: 'Term 1',
+    },
+    template,
+    dayLabels: dayLabelsFor('weekly'),
+  });
+  assert.match(english.system, /Effective Communication \(English strand\)/);
+  assert.match(english.system, /Write all learner-facing content in English/);
+  assert.match(english.prompt, /^Language: English$/m);
+});
+
+test('daily kit prompt uses lesson wording instead of weekly wording', () => {
+  const plan = {
+    meta: {
+      ...meta,
+      schedule: 'daily',
+      gradeLevel: '11',
+      gradeLabel: 'Grade 11',
+      subject: 'Mabisang Komunikasyon',
+      language: 'English',
+    },
+    days: ['Day 1'],
+    sections: [],
+    quiz: {
+      enabled: true,
+      items: [{ question: 'Tanong?', choices: ['A', 'B', 'C', 'D'], answer: 'A', explanation: 'Dahilan.' }],
+    },
+  };
+  const { system, prompt } = buildKitPrompt({ plan, slides: true, worksheets: true });
+  assert.match(prompt, /lesson-check worksheet must mirror/);
+  assert.doesNotMatch(prompt, /weekly-check worksheet/);
+  assert.match(system, /Mabisang Komunikasyon \(Filipino strand\)/);
+  assert.match(system, /Isulat ang lahat ng nilalamang pang-mag-aaral sa Filipino/);
 });

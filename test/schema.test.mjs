@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TEMPLATES } from '../js/templates.js';
-import { buildResponseSchema } from '../js/schema.js';
+import { buildResponseSchema, buildKitSchema } from '../js/schema.js';
 
 test('every template builds a valid schema for daily and weekly', () => {
   for (const template of Object.values(TEMPLATES)) {
@@ -51,4 +51,19 @@ test('quiz length follows the requested item count', () => {
   const fallback = buildResponseSchema(template, 5, { quizLength: 7 });
   assert.equal(fallback.properties.quiz.minItems, 5);
   assert.equal(fallback.properties.quiz.maxItems, 5);
+});
+
+test('kit schema wording matches a daily lesson or a weekly plan', () => {
+  const daily = buildKitSchema({ dayLabels: ['Day 1'], slides: true, worksheets: true });
+  assert.match(daily.properties.slides.description, /lesson-summary/);
+  assert.match(daily.properties.slides.description, /lesson-at-a-glance/);
+  assert.doesNotMatch(daily.properties.slides.description, /week-summary|week-at-a-glance|per day/);
+
+  const weekly = buildKitSchema({
+    dayLabels: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+    slides: true,
+    worksheets: true,
+  });
+  assert.match(weekly.properties.slides.description, /week-summary/);
+  assert.match(weekly.properties.slides.description, /per day/);
 });

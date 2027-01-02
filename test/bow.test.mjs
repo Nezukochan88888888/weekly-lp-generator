@@ -64,7 +64,7 @@ test('bundled BOW data is well formed', () => {
     assert.match(source.url, /^https:\/\/www\.deped\.gov\.ph\//);
     assert.match(source.retrievedAt, /^\d{4}-\d{2}-\d{2}$/);
     assert.ok(
-      ['MATATAG', 'MELCs', 'K-12', 'Unspecified'].includes(source.curriculum),
+      ['MATATAG', 'MELCs', 'K-12', 'SSHS', 'Unspecified'].includes(source.curriculum),
       `${source.id} has an invalid curriculum`
     );
   }
@@ -109,6 +109,47 @@ test('subject matching ignores case and accepts aliases', () => {
   assert.ok(subjectMatches('Araling Panlipunan', 'AP'));
   assert.ok(!subjectMatches('Science', 'English'));
   assert.ok(!subjectMatches('Science', ''));
+});
+
+test('Grade 11 SSHS core subjects are found by name and alias', () => {
+  const cases = [
+    ['Effective Communication', 44],
+    ['Mabisang Komunikasyon', 44],
+    ['General Mathematics', 71],
+    ['General Science', 45],
+    ['Life and Career Skills', 13],
+    ['Pag-aaral ng Kasaysayan at Lipunang Pilipino', 19],
+    ['Gen Math', 71],
+    ['Math', 71],
+    ['Science', 45],
+    ['LCS', 13],
+    ['Komunikasyon', 44],
+    ['Kasaysayan at Lipunang Pilipino', 19],
+  ];
+  for (const [subject, count] of cases) {
+    const entries = bowEntriesFor({ grade: '11', subject });
+    assert.equal(entries.length, count, `${subject} entry count`);
+    assert.deepEqual(bowPeriodsFor({ grade: '11', subject }), ['Term 1', 'Term 2', 'Term 3']);
+    assert.deepEqual(bowCurriculaFor({ grade: '11', subject }), ['SSHS']);
+    assert.ok(entries.every((entry) => entry.targets.length === 0));
+  }
+});
+
+test('combined Effective Communication and Mabisang Komunikasyon finds both BOW strands', () => {
+  for (const subject of [
+    'Effective Communication and Mabisang Komunikasyon',
+    'Mabisang Komunikasyon / Effective Communication',
+    'EC/MK',
+    'EC and MK',
+  ]) {
+    const entries = bowEntriesFor({ grade: '11', subject });
+    assert.equal(entries.length, 88, `${subject} combined entry count`);
+    assert.deepEqual(
+      [...new Set(entries.map((entry) => entry.subject))].sort(),
+      ['Effective Communication', 'Mabisang Komunikasyon']
+    );
+    assert.deepEqual(bowPeriodsFor({ grade: '11', subject }), ['Term 1', 'Term 2', 'Term 3']);
+  }
 });
 
 test('BOW entry search matches competency, code, week and targets', () => {

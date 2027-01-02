@@ -16,7 +16,9 @@ a **PowerPoint deck with speaker notes** and **student worksheets (WS-1…)** wi
 
 - Grade levels: Kindergarten, Grades 1-12 (with SHS track/strand field)
 - Curriculum-aware prompts: MATATAG Curriculum Guide for K-10, the Strengthened SHS
-  Curriculum Guide for Grade 11, and the 2016 K to 12 CG / MELCs for Grade 12
+  Curriculum (DO 017, s. 2026) for Grade 11, and the 2016 K to 12 CG / MELCs for Grade 12.
+  Weekly Grade 11 plans for all six SSHS core subjects also get subject rules:
+  weekly arc, performance task, rubric, scaffolds and checks per subject
 - Optional Three-Term Budget of Work (BOW) entry, unpacked against the
   DO 009, s. 2026 three-term calendar (Term 1-3)
 - **Bundled BOW lookup**: official DepEd BOW entries stored in the app, so the
@@ -169,7 +171,11 @@ standalone build, and the tests read the same local entries.
   from the selected entry. If no entry is bundled for that combination, the manual
   paste field still works.
 - Current coverage (sources retrieved 2026-12-22): Kindergarten plus Grades 7–10
-  in Mathematics, Science, English and Filipino, spanning Quarters 1–4.
+  in Mathematics, Science, English and Filipino, spanning Quarters 1–4. Also
+  Grade 11 core subjects under the Strengthened SHS curriculum (sources retrieved
+  2026-12-28): Effective Communication, General Mathematics, General Science, Life
+  and Career Skills, Mabisang Komunikasyon, and Pag-aaral ng Kasaysayan at Lipunang
+  Pilipino, spanning Terms 1–3.
   `BOW_SOURCES` lists every official PDF with its URL and retrieval date.
 - Coverage is incremental. To add a document: extract the table from the official
   PDF/Excel (`node scripts/bow/extract-pdf-text.mjs <file.pdf>` is a first pass),

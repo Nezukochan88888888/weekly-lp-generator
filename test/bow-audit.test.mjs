@@ -11,14 +11,14 @@ test('BOW audit totals match the bundled data', () => {
   const audit = buildBowAudit();
   assert.equal(audit.totals.sources, BOW_SOURCES.length);
   assert.equal(audit.totals.entries, BOW_ENTRIES.length);
-  assert.equal(audit.totals.sources, 49);
-  assert.equal(audit.totals.entries, 510);
+  assert.equal(audit.totals.sources, 55);
+  assert.equal(audit.totals.entries, 746);
   const empty = BOW_ENTRIES.filter(
     (entry) => !Array.isArray(entry.targets) || entry.targets.length === 0
   ).length;
   assert.equal(audit.totals.emptyTargetEntries, empty);
-  assert.equal(audit.totals.emptyTargetEntries, 178);
-  assert.equal(audit.totals.entriesWithTargets + audit.totals.emptyTargetEntries, 510);
+  assert.equal(audit.totals.emptyTargetEntries, 414);
+  assert.equal(audit.totals.entriesWithTargets + audit.totals.emptyTargetEntries, 746);
   assert.deepEqual(audit.totals.duplicateSourceIds, []);
   assert.deepEqual(audit.totals.duplicateEntryIds, []);
   assert.deepEqual(audit.totals.duplicateContentKeys, []);
@@ -50,7 +50,19 @@ test('BOW audit groups sources, curricula, grades and subjects consistently', ()
   );
   assert.deepEqual(
     [...new Set(audit.coverage.map((row) => row.subject))].sort(),
-    ['English', 'Filipino', 'Kindergarten', 'Mathematics', 'Science']
+    [
+      'Effective Communication',
+      'English',
+      'Filipino',
+      'General Mathematics',
+      'General Science',
+      'Kindergarten',
+      'Life and Career Skills',
+      'Mabisang Komunikasyon',
+      'Mathematics',
+      'Pag-aaral ng Kasaysayan at Lipunang Pilipino',
+      'Science',
+    ]
   );
   assert.ok(audit.coverage.every((row) => row.entries > 0));
   assert.equal(audit.needsReview.length, audit.totals.emptyTargetEntries);
@@ -80,8 +92,8 @@ test('BOW review ledger includes every source and empty-target entry', () => {
   const audit = buildBowAudit();
   const markdown = renderMarkdownLedger(audit);
   assert.match(markdown, /# BOW Review Ledger/);
-  assert.match(markdown, /Bundled sources: \*\*49\*\*/);
-  assert.match(markdown, /Entries with empty targets \(review priority\): \*\*178\*\*/);
+  assert.match(markdown, /Bundled sources: \*\*55\*\*/);
+  assert.match(markdown, /Entries with empty targets \(review priority\): \*\*414\*\*/);
   for (const source of BOW_SOURCES) {
     assert.ok(markdown.includes(`[${source.id}](${source.url})`), `ledger missing ${source.id}`);
   }

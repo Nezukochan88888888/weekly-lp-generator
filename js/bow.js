@@ -7,6 +7,13 @@
  */
 import { BOW_SOURCES, BOW_ENTRIES } from './bow-data.js';
 
+const ECMK_COMBINED_ALIASES = [
+  'effective communication and mabisang komunikasyon',
+  'effective communication mabisang komunikasyon',
+  'ec mk',
+  'ec and mk',
+];
+
 const SUBJECT_ALIASES = {
   science: ['science'],
   mathematics: ['mathematics', 'math'],
@@ -19,6 +26,15 @@ const SUBJECT_ALIASES = {
   'mother tongue': ['mother tongue', 'mtb-mle'],
   'reading and literacy': ['reading and literacy', 'reading'],
   epp: ['epp', 'tle', 'epp tle', 'technology and livelihood education'],
+  'general mathematics': ['general mathematics', 'general math', 'gen math', 'math'],
+  'general science': ['general science', 'gen sci', 'science'],
+  'life and career skills': ['life and career skills', 'lcs'],
+  'mabisang komunikasyon': ['mabisang komunikasyon', 'komunikasyon', ...ECMK_COMBINED_ALIASES],
+  'effective communication': ['effective communication', 'communication', ...ECMK_COMBINED_ALIASES],
+  'pag aaral ng kasaysayan at lipunang pilipino': [
+    'pag aaral ng kasaysayan at lipunang pilipino',
+    'kasaysayan at lipunang pilipino',
+  ],
 };
 
 export function normalizeSubject(subject) {
@@ -34,6 +50,12 @@ export function subjectMatches(entrySubject, subject) {
   const right = normalizeSubject(subject);
   if (!left || !right) return false;
   if (left === right) return true;
+  if (left === 'mabisang komunikasyon' || left === 'effective communication') {
+    const combined =
+      (right.includes('effective communication') && right.includes('mabisang komunikasyon')) ||
+      /\bec (?:and )?mk\b/.test(right);
+    if (combined) return true;
+  }
   const aliases = SUBJECT_ALIASES[left] || [left];
   return aliases.includes(right);
 }
@@ -42,7 +64,7 @@ export function bowSource(sourceId) {
   return BOW_SOURCES.find((source) => source.id === sourceId) || null;
 }
 
-/** Curriculum the entry's source document follows (MATATAG, MELCs, K-12 or Unspecified). */
+/** Curriculum the entry's source document follows (MATATAG, MELCs, K-12, SSHS or Unspecified). */
 export function bowEntryCurriculum(entry) {
   const source = entry ? bowSource(entry.sourceId) : null;
   return (source && source.curriculum) || 'Unspecified';

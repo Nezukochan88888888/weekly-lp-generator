@@ -83,6 +83,12 @@ export function buildResponseSchema(template, dayCount, { quiz = true, quizLengt
 export function buildKitSchema({ dayLabels, slides = true, worksheets = true, quizLength = 5 } = {}) {
   const properties = {};
   const ordering = [];
+  const scope = dayLabels.length > 1 ? 'week' : 'lesson';
+  const overview = dayLabels.length > 1 ? 'week-at-a-glance' : 'lesson-at-a-glance';
+  const dayArc =
+    dayLabels.length > 1
+      ? 'then a day-divider plus 1-2 key-idea slides per day'
+      : 'then a day-divider plus 1-2 key-idea slides for the day';
 
   if (slides) {
     properties.slides = {
@@ -90,9 +96,9 @@ export function buildKitSchema({ dayLabels, slides = true, worksheets = true, qu
       // No minItems/maxItems here: Gemini rejects this schema with "too many
       // states" when the slides array bounds are unrolled into the grammar.
       // The target count lives in the description instead.
-      description: `Engaging week-summary slide deck (about ${
+      description: `Engaging ${scope}-summary slide deck (about ${
         dayLabels.length + 4
-      }-${dayLabels.length * 3 + 4} slides): an opening week-at-a-glance slide, then a day-divider plus 1-2 key-idea slides per day, then a recap and a closing slide. Student-facing text is short; teacher scripts, guide questions and answer keys go in notes.`,
+      }-${dayLabels.length * 3 + 4} slides): an opening ${overview} slide, ${dayArc}, then a recap and a closing slide. Student-facing text is short; teacher scripts, guide questions and answer keys go in notes.`,
       items: {
         type: 'object',
         properties: {

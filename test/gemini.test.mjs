@@ -149,6 +149,17 @@ test('thinking budget is sent only when configured', async () => {
   assert.equal(bodies[1].generationConfig.thinkingConfig, undefined);
 });
 
+test('model discovery prefers stable flash-lite among similar versions', async () => {
+  const models = [
+    { name: 'models/gemini-3.8-flash', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/gemini-4-carbon', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/gemini-3.8-flash-lite', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/gemini-4-argon', supportedGenerationMethods: ['generateContent'] },
+  ];
+  const client = new GeminiClient({ apiKey: 'k', fetchImpl: async () => jsonResponse({ models }) });
+  assert.equal(await client.resolveModel(), 'gemini-3.8-flash-lite');
+});
+
 test('a model that rejects the thinking budget is retried without it', async () => {
   const bodies = [];
   const fetchImpl = async (url, options) => {
@@ -162,6 +173,25 @@ test('a model that rejects the thinking budget is retried without it', async () 
   const json = await client.generateJson({ system: 's', prompt: 'p', schema: {} });
   assert.deepEqual(json, { a: 1 });
   assert.equal(bodies.length, 2);
+  assert.equal(bodies[1].generationConfig.thinkingConfig, undefined);
+});
+
+test('a generic 400 from a thinking budget is retried without it', async () => {
+  const bodies = [];
+  const fetchImpl = async (url, options) => {
+    bodies.push(JSON.parse(options.body));
+    if (bodies.length === 1) {
+      return jsonResponse(
+        { error: { message: 'Request contains an invalid argument.', status: 'INVALID_ARGUMENT' } },
+        400
+      );
+    }
+    return jsonResponse(candidate('{"a":1}'));
+  };
+  const client = new GeminiClient({ apiKey: 'k', model: 'm', fetchImpl, thinkingBudget: 0 });
+  assert.deepEqual(await client.generateJson({ system: 's', prompt: 'p', schema: {} }), { a: 1 });
+  assert.equal(bodies.length, 2);
+  assert.equal(bodies[0].generationConfig.thinkingConfig.thinkingBudget, 0);
   assert.equal(bodies[1].generationConfig.thinkingConfig, undefined);
 });
 

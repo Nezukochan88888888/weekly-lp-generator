@@ -36,9 +36,9 @@ const ILAW_SECTIONS = [
     label: 'Learning Competency',
     kind: 'text',
     perDay: false,
-    hint: 'Curriculum competency/ies targeted, with code.',
+    hint: 'Curriculum competency/ies targeted; include the code only if given.',
     schemaDescription:
-      'The curriculum learning competency/ies targeted, with code(s), from the MATATAG/K-12 curriculum.',
+      'The curriculum learning competency/ies targeted. Use the teacher/BOW competency and code when provided; if no code is provided, write it in words and do not invent one.',
   },
   {
     id: 'performanceStandard',
@@ -63,7 +63,7 @@ const ILAW_SECTIONS = [
     perDay: true,
     hint: 'Specific competency worked on that day.',
     schemaDescription:
-      'For that day: 1-3 specific learning competencies from the curriculum that the session targets.',
+      'For that day: 1-3 specific learning competencies that the session targets. Use codes only when the teacher/BOW provides them; otherwise write them in words and do not invent codes.',
   },
   {
     id: 'objectives',
@@ -162,8 +162,9 @@ const DLL_SECTIONS = [
     label: 'Learning Competencies',
     kind: 'list',
     perDay: true,
-    hint: 'Curriculum competencies for the day.',
-    schemaDescription: 'For that day: 1-3 curriculum learning competencies, with codes.',
+    hint: 'Curriculum competencies for the day; include codes only if given.',
+    schemaDescription:
+      'For that day: 1-3 curriculum learning competencies. Use codes only when the teacher/BOW provides them; otherwise write them in words and do not invent codes.',
   },
   {
     id: 'objectives',

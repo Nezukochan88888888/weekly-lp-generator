@@ -221,11 +221,11 @@ const SUBJECT_MATCHES = [
   { pattern: /math|matemat|arithmetic|geometry|algebra|statistics/i, ids: ['calculator', 'shapes'] },
   { pattern: /science|siyens|physics|chemistry|biology|earth/i, ids: ['microscope', 'flask'] },
   { pattern: /araling|social studies|\bap\b|history|geography|kasaysayan/i, ids: ['globe', 'flag'] },
-  { pattern: /english|language|reading|literacy|komunikasyon/i, ids: ['book', 'speech'] },
+  { pattern: /english|language|reading|literacy|komunikasyon|communication/i, ids: ['book', 'speech'] },
   { pattern: /filipino|mother tongue|panitikan/i, ids: ['book', 'flag'] },
   { pattern: /mapeh|music|arts|\bpe\b|health|musika|sining/i, ids: ['palette', 'music'] },
   { pattern: /tle|epp|ict|computer|technology|entrepreneur/i, ids: ['laptop', 'pencil'] },
-  { pattern: /esp|values|edukasyon sa pagpapakatao|gmrc|character/i, ids: ['heart', 'learners'] },
+  { pattern: /esp|values|edukasyon sa pagpapakatao|gmrc|character|life and career/i, ids: ['heart', 'learners'] },
   { pattern: /kindergarten|kinder/i, ids: ['sun', 'plant'] },
 ];
 
@@ -233,7 +233,7 @@ const SUBJECT_SCENES = [
   { pattern: /math|matemat|arithmetic|geometry|algebra|statistics/i, id: 'scene-math' },
   { pattern: /science|siyens|physics|chemistry|biology|earth/i, id: 'scene-science' },
   { pattern: /araling|social studies|\bap\b|history|geography|kasaysayan/i, id: 'scene-ap' },
-  { pattern: /english|language|reading|literacy|komunikasyon|filipino|mother tongue|panitikan/i, id: 'scene-reading' },
+  { pattern: /english|language|reading|literacy|komunikasyon|communication|filipino|mother tongue|panitikan/i, id: 'scene-reading' },
   { pattern: /kindergarten|kinder/i, id: 'scene-kinder' },
 ];
 
@@ -270,7 +270,7 @@ export function illustrationForSlide({ subject, gradeLevel, topic, title, bullet
   if (/equation|fraction|geometry|triangle|angle|multiply|divide|addition|subtraction|graph|number|pattern|measurement/.test(text)) {
     return 'scene-math';
   }
-  if (/read|story|poem|grammar|sentence|vocabulary|panitikan|talasalitaan|alamat|epiko|dialogue/.test(text)) {
+  if (/read|story|poem|grammar|sentence|vocabulary|panitikan|talasalitaan|alamat|epiko|dialogue|communicat|komunikasyon/.test(text)) {
     return 'scene-reading';
   }
   if (/map|location|neighbor|country|sea|water|island|climate|livelihood|barangay|government|democracy|history|culture|kalayaan|bansa|lokasyon|kabuhayan/.test(text)) {

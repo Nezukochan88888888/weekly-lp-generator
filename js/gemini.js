@@ -24,7 +24,9 @@ function modelScore(name = '') {
   let score = version * 10;
   if (/flash/.test(base)) score += 3;
   if (/pro/.test(base)) score += 1;
-  if (/lite/.test(base)) score -= 1;
+  // Prefer flash-lite among similar versions: free-tier keys often serve only
+  // lite models reliably, and lite is fast enough for a full lesson kit.
+  if (/lite/.test(base)) score += 10;
   return score;
 }
 
@@ -261,14 +263,10 @@ export class GeminiClient extends RetryingClient {
     let response = await send();
     let data = await safeJson(response);
 
-    // Some models reject a thinking budget (e.g. Pro requires a minimum).
-    // Drop it once and retry instead of failing the whole generation.
-    if (
-      !response.ok &&
-      response.status === 400 &&
-      generationConfig.thinkingConfig &&
-      /thinking/i.test(apiMessage(data))
-    ) {
+    // Some models reject a thinking budget, sometimes with a generic
+    // "invalid argument" message (e.g. flash-lite models). Drop it once and
+    // retry instead of failing the whole generation.
+    if (!response.ok && response.status === 400 && generationConfig.thinkingConfig) {
       delete generationConfig.thinkingConfig;
       response = await send();
       data = await safeJson(response);

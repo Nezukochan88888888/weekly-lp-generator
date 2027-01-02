@@ -422,6 +422,28 @@ export function printPlan(ir, { paper = CONFIG.export.paper } = {}) {
 
 const pptColor = (color, fallback = 'FFFFFF') => (color ? plainHex(color) : fallback);
 
+/** Get accent color for a slide from the palette (if available) or fallback to theme accent. */
+function getSlideAccent(colors, slide, slideIndex) {
+  const palette = colors.accentPalette || [];
+  if (palette.length === 0) return colors.accent;
+
+  // Use worksheet code to determine color (WS-1 -> accent1, WS-2 -> accent2, etc.)
+  if (slide.worksheetCode) {
+    const match = slide.worksheetCode.match(/WS-(\d+)/i);
+    if (match) {
+      const idx = (parseInt(match[1], 10) - 1) % palette.length;
+      return palette[idx];
+    }
+  }
+
+  // Use slide index for divider/key slides
+  if (slide.type === 'divider' || slide.type === 'content') {
+    return palette[slideIndex % palette.length];
+  }
+
+  return colors.accent;
+}
+
 /** PptxGenJS image fit: crop to the box instead of stretching the picture. */
 const cover = (w, h) => ({ type: 'cover', w, h });
 
@@ -745,9 +767,10 @@ async function addFullBleedTitleSlide(pptx, { plan, design, hero, aiArt = true }
   });
 }
 
-async function addFullBleedDividerSlide(pptx, page, slide, { design, plan, image, aiArt = true }) {
+async function addFullBleedDividerSlide(pptx, page, slide, { design, plan, image, aiArt = true, slideIndex = 0 }) {
   const theme = design.theme;
   const colors = theme.colors;
+  const slideAccent = getSlideAccent(colors, slide, slideIndex);
   if (aiArt) await addFullBleedImage(pptx, page, image, colors.paper);
   else addPaperScene(pptx, page, { theme, icon: image });
   page.addShape(pptx.ShapeType.rect, {
@@ -766,7 +789,7 @@ async function addFullBleedDividerSlide(pptx, page, slide, { design, plan, image
     fontSize: 13,
     bold: true,
     charSpacing: 3,
-    color: pptColor(colors.accent),
+    color: pptColor(slideAccent),
     fontFace: theme.bodyFont,
   });
   page.addText(slide.title, {
@@ -791,8 +814,8 @@ async function addFullBleedDividerSlide(pptx, page, slide, { design, plan, image
         y: 5.2,
         w: 0.12,
         h: 0.12,
-        fill: { color: pptColor(active ? colors.accent : colors.paper), transparency: active ? 0 : 55 },
-        line: { color: pptColor(colors.accent), transparency: active ? 0 : 55 },
+        fill: { color: pptColor(active ? slideAccent : colors.paper), transparency: active ? 0 : 55 },
+        line: { color: pptColor(slideAccent), transparency: active ? 0 : 55 },
       });
     }
   }
@@ -1009,9 +1032,10 @@ async function addTitleSlide(pptx, { plan, design, autoId, heroOverride = '' }) 
   }
 }
 
-async function addDividerSlide(pptx, page, slide, { design, autoId, plan }) {
+async function addDividerSlide(pptx, page, slide, { design, autoId, plan, slideIndex = 0 }) {
   const theme = design.theme;
   const colors = theme.colors;
+  const slideAccent = getSlideAccent(colors, slide, slideIndex);
   page.background = { color: pptColor(colors.primary) };
   if (isStorybook(design)) addStorybookFrame(pptx, page, { theme, subtle: true });
   page.addShape(pptx.ShapeType.ellipse, {
@@ -1045,7 +1069,7 @@ async function addDividerSlide(pptx, page, slide, { design, autoId, plan }) {
     fontSize: 15,
     bold: true,
     charSpacing: 3,
-    color: pptColor(colors.accent),
+    color: pptColor(slideAccent),
     fontFace: theme.bodyFont,
   });
   page.addText(slide.title, {
@@ -1063,8 +1087,8 @@ async function addDividerSlide(pptx, page, slide, { design, autoId, plan }) {
     y: 3.5,
     w: 1.1,
     h: 0.07,
-    fill: { color: pptColor(colors.accent) },
-    line: { color: pptColor(colors.accent) },
+    fill: { color: pptColor(slideAccent) },
+    line: { color: pptColor(slideAccent) },
   });
 
   const days = Array.isArray(plan?.days) ? plan.days : [];
@@ -1077,14 +1101,14 @@ async function addDividerSlide(pptx, page, slide, { design, autoId, plan }) {
         y: 4.85,
         w: 0.12,
         h: 0.12,
-        fill: { color: pptColor(active ? colors.accent : colors.paper), transparency: active ? 0 : 55 },
-        line: { color: pptColor(colors.accent), transparency: active ? 0 : 55 },
+        fill: { color: pptColor(active ? slideAccent : colors.paper), transparency: active ? 0 : 55 },
+        line: { color: pptColor(slideAccent), transparency: active ? 0 : 55 },
       });
     }
   }
 }
 
-function addContentHeader(pptx, page, slide, { theme, colors, storybook = false }) {
+function addContentHeader(pptx, page, slide, { theme, colors, storybook = false, slideAccent }) {
   if (storybook) addStorybookFrame(pptx, page, { theme, subtle: true });
   page.addShape(pptx.ShapeType.rect, {
     x: 0,
@@ -1105,25 +1129,27 @@ function addContentHeader(pptx, page, slide, { theme, colors, storybook = false 
     fontFace: theme.headingFont,
     valign: 'mid',
   });
+  const accent = slideAccent || colors.accent;
   page.addShape(pptx.ShapeType.rect, {
     x: storybook ? 0.65 : 0.52,
     y: storybook ? 1.02 : 0.95,
     w: storybook ? 1.15 : 0.85,
     h: 0.05,
-    fill: { color: pptColor(colors.accent) },
-    line: { color: pptColor(colors.accent) },
+    fill: { color: pptColor(accent) },
+    line: { color: pptColor(accent) },
   });
 }
 
-function addWorksheetPill(pptx, page, slide, { theme, colors }) {
+function addWorksheetPill(pptx, page, slide, { theme, colors, slideAccent }) {
   if (!slide.worksheetCode) return;
+  const accent = slideAccent || colors.accent;
   page.addShape(pptx.ShapeType.roundRect, {
     x: 0.55,
     y: 4.66,
     w: 2.6,
     h: 0.36,
-    fill: { color: pptColor(colors.accent) },
-    line: { color: pptColor(colors.accent) },
+    fill: { color: pptColor(accent) },
+    line: { color: pptColor(accent) },
     rectRadius: 0.18,
   });
   page.addText(`Worksheet: ${slide.worksheetCode}`, {
@@ -1344,10 +1370,11 @@ function addRecapSlide(pptx, page, slide, { theme, colors, plan, number, total, 
   addFooter(pptx, page, { theme, plan, number, total });
 }
 
-async function addContentSlide(pptx, page, slide, { design, autoId, plan, number, total }) {
+async function addContentSlide(pptx, page, slide, { design, autoId, plan, number, total, slideIndex = 0 }) {
   const theme = design.theme;
   const colors = theme.colors;
   const storybook = isStorybook(design);
+  const slideAccent = getSlideAccent(colors, slide, slideIndex);
   page.background = { color: pptColor(colors.paper) };
   const layout = slideLayoutFor(slide, { hasImage: true });
   const aiArt = String(slide.image || '').startsWith('data:');
@@ -1415,7 +1442,7 @@ async function addContentSlide(pptx, page, slide, { design, autoId, plan, number
     return;
   }
 
-  addContentHeader(pptx, page, slide, { theme, colors, storybook });
+  addContentHeader(pptx, page, slide, { theme, colors, storybook, slideAccent });
 
   if (layout === 'activity') {
     page.addShape(pptx.ShapeType.roundRect, {
@@ -1452,7 +1479,7 @@ async function addContentSlide(pptx, page, slide, { design, autoId, plan, number
     page.addImage({ data: image, x: 8.7, y: 3.95, w: 0.9, h: 0.9, sizing: cover(0.9, 0.9) });
   }
 
-  addWorksheetPill(pptx, page, slide, { theme, colors });
+  addWorksheetPill(pptx, page, slide, { theme, colors, slideAccent });
 
   addFooter(pptx, page, { theme, plan, number, total });
 }
@@ -1486,7 +1513,8 @@ export async function buildSlidesPptx(kit, { fileName, design } = {}) {
   await addTitleSlide(pptx, { plan, design: resolved, autoId, heroOverride });
 
   let number = 2;
-  for (const slide of kit.slides) {
+  for (let slideIndex = 0; slideIndex < kit.slides.length; slideIndex++) {
+    const slide = kit.slides[slideIndex];
     const page = pptx.addSlide();
     if (slide.type === 'divider') {
       const image = fullBleed
@@ -1498,8 +1526,9 @@ export async function buildSlidesPptx(kit, { fileName, design } = {}) {
           plan,
           image,
           aiArt: String(slide.image || '').startsWith('data:'),
+          slideIndex,
         });
-      else await addDividerSlide(pptx, page, slide, { design: resolved, autoId, plan });
+      else await addDividerSlide(pptx, page, slide, { design: resolved, autoId, plan, slideIndex });
     } else {
       await addContentSlide(pptx, page, slide, {
         design: resolved,
@@ -1507,6 +1536,7 @@ export async function buildSlidesPptx(kit, { fileName, design } = {}) {
         plan,
         number,
         total,
+        slideIndex,
       });
     }
     if (slide.notes) page.addNotes(slide.notes);

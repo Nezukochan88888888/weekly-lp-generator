@@ -9,6 +9,7 @@
 export const DEFAULT_DESIGN = {
   themeId: 'deped-classic',
   accent: '',
+  accentPalette: [], // Optional: [accent1, accent2, accent3, accent4] for multi-color decks
   deckStyle: 'storybook',
   illustrations: { slides: true, plan: false },
   aiIllustrations: true,
@@ -98,6 +99,27 @@ export const DESIGN_THEMES = [
     headingFont: 'Arial',
     bodyFont: 'Arial',
   },
+  {
+    id: 'notebooklm-style',
+    name: 'NotebookLM Style',
+    tagline: 'Dark blue, cream, 4 accent colors',
+    colors: {
+      primary: '#0E2040',
+      accent: '#008080',
+      highlight: '#E86F51',
+      ink: '#0E2040',
+      paper: '#FAF7F2',
+      muted: '#5E54A5',
+      soft: '#E1DACD',
+      // Extended palette for multi-color slides
+      accent1: '#008080', // teal
+      accent2: '#E86F51', // coral
+      accent3: '#5E54A5', // purple
+      accent4: '#D6961E', // gold
+    },
+    headingFont: 'Calibri',
+    bodyFont: 'Calibri',
+  },
 ];
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
@@ -120,9 +142,13 @@ export function normalizeDesign(raw) {
   const imageSource = ['auto', 'gemini', 'free'].includes(source.imageSource)
     ? source.imageSource
     : 'gemini';
+  const accentPalette = Array.isArray(source.accentPalette)
+    ? source.accentPalette.filter(isHexColor).map(c => c.toLowerCase())
+    : [];
   return {
     themeId,
     accent: isHexColor(source.accent) ? source.accent.toLowerCase() : '',
+    accentPalette,
     deckStyle,
     illustrations: {
       // The deck is always illustrated; only the Word plan is optional.
@@ -149,7 +175,7 @@ export function withAccent(theme, accent) {
 export function resolveDesign(raw) {
   const design = normalizeDesign(raw);
   const theme = withAccent(getTheme(design.themeId), design.accent);
-  return { ...design, theme };
+  return { ...design, theme, accentPalette: design.accentPalette };
 }
 
 /** '#0038A8' -> '0038A8' for the docx shading/color options. */
