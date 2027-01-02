@@ -23,6 +23,9 @@ const {
   currentModel,
   setModelForCurrent,
   importAllData,
+  saveKitDraft,
+  loadDraft,
+  kitDraftPayload,
 } = await import('../js/state.js');
 
 test('normalizeSettings migrates the legacy single model into models.gemini', () => {
@@ -95,4 +98,23 @@ test('restoring an old backup keeps the legacy model on Gemini', () => {
   assert.equal(state.settings.provider, 'gemini');
   assert.equal(state.settings.models.gemini, 'gemini-old');
   assert.equal(state.settings.paper, 'Legal');
+});
+
+test('saveKitDraft persists the kit and strips session-only slide images', () => {
+  state.ir = { sections: [{ id: 'objectives', values: ['Learn'] }], meta: { topic: 'Maps' } };
+  state.slides = [
+    { title: 'Keep art', image: 'map' },
+    { title: 'AI art', image: 'data:image/png;base64,abc' },
+  ];
+  state.worksheets = [{ code: 'WS-1', title: 'Practice' }];
+  saveKitDraft();
+
+  const payload = kitDraftPayload();
+  assert.equal(payload.slides[0].image, 'map');
+  assert.equal(payload.slides[1].image, '');
+  const stored = loadDraft();
+  assert.equal(stored.plan.meta.topic, 'Maps');
+  assert.equal(stored.slides.length, 2);
+  assert.equal(stored.slides[1].image, '');
+  assert.equal(stored.worksheets[0].code, 'WS-1');
 });

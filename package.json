@@ -6,7 +6,7 @@
   "description": "Free BYOK lesson plan generator for DepEd teachers (Kinder to Grade 12).",
   "scripts": {
     "serve": "node scripts/serve.mjs",
-    "test": "node --test",
+    "test": "node --experimental-vm-modules --test",
     "build": "node build/inline.mjs"
   }
 }

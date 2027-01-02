@@ -96,20 +96,44 @@ function buildSourcesPrompt(chunks, maxChars = 30000) {
   return parts.join('\n');
 }
 
+const CHAT_SCHEMA = {
+  type: 'object',
+  properties: {
+    response: {
+      type: 'string',
+      description: 'Answer for the teacher, with inline citations from the sources.',
+    },
+    citations: {
+      type: 'array',
+      items: { type: 'string' },
+      description: 'Citation strings used in the answer, such as [Lesson Overview].',
+    },
+  },
+  required: ['response', 'citations'],
+};
+
 export async function notebookChat(provider, chunks, history, userMessage) {
   const sourcesText = buildSourcesPrompt(chunks);
   const messages = [
     { role: 'system', content: NOTEBOOK_SYSTEM + '\n\nSOURCES:\n' + sourcesText },
-    ...history.flatMap(m => [
+    ...history.flatMap((m) => [
       { role: 'user', content: m.user },
-      { role: 'assistant', content: m.assistant },
+      { role: 'assistant', content: typeof m.assistant === 'string' ? m.assistant : m.assistant?.response || '' },
     ]),
     { role: 'user', content: userMessage },
   ];
 
-  // Use a simple prompt format for chat (no strict schema needed)
-  const prompt = messages.map(m => `${m.role.toUpperCase()}: ${m.content}`).join('\n\n');
-  return provider.generateText({ system: NOTEBOOK_SYSTEM, prompt, temperature: 0.3 });
+  const prompt = messages.map((m) => `${m.role.toUpperCase()}: ${m.content}`).join('\n\n');
+  const result = await provider.generateJson({
+    system: NOTEBOOK_SYSTEM,
+    prompt,
+    schema: CHAT_SCHEMA,
+  });
+  const response = String(result?.response || '').trim();
+  return {
+    response: response || 'I could not answer that from the plan.',
+    citations: Array.isArray(result?.citations) ? result.citations.map((item) => String(item)) : [],
+  };
 }
 
 export async function notebookBuildSlides(provider, chunks, dayLabels, worksheetCodes, currentSlides, instruction) {

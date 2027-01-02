@@ -2,19 +2,18 @@
  * Notebook Editor: renders the Notebook tab UI with sources, chat, and preview.
  */
 
-import { $, $$, debounce } from './utils.js';
-import { indexLessonPlan, searchSources, groupByKind } from './notebook-sources.js';
+import { $, $$ } from './utils.js';
+import { indexLessonPlan, groupByKind } from './notebook-sources.js';
 import { notebookChat, notebookBuildSlides, notebookModifySlides } from './notebook-agent.js';
-import { applySlidePatches, buildDefaultDeck } from './notebook-ops.js';
-import { generateAudioOverview } from './notebook-audio.js';
-import { createAIProvider, providerPreset } from './ai.js';
-import { getTemplate, dayLabelsFor, worksheetCodesFor } from './templates.js';
-import { state, persist, saveDraft } from './state.js';
-import { normalizeKit } from './ir.js';
-import { renderSlidesEditor } from './editor.js';
+import { applySlidePatches } from './notebook-ops.js';
+import { createAIProvider } from './ai.js';
+import { worksheetCodesFor } from './templates.js';
+import { state, currentModel, saveKitDraft } from './state.js';
+import { CONFIG } from './config.js';
 import { exportSlidesPptx } from './export.js';
 
 let notebookState = {
+  planRef: null,
   chunks: [],
   selectedSourceIds: new Set(),
   chatHistory: [],
@@ -22,10 +21,24 @@ let notebookState = {
   currentMode: 'chat', // 'chat' | 'build' | 'modify'
 };
 
-export function renderNotebookEditor(container, { ir, slides, worksheets, design }) {
+let notebookCallbacks = {
+  onSlidesChange: null,
+  onApplyToSlides: null,
+};
+
+export function renderNotebookEditor(container, { ir, slides, worksheets, design, onSlidesChange, onApplyToSlides }) {
+  notebookCallbacks = {
+    onSlidesChange: onSlidesChange || null,
+    onApplyToSlides: onApplyToSlides || null,
+  };
+
+  const planChanged = notebookState.planRef !== ir;
+  notebookState.planRef = ir;
   notebookState.chunks = indexLessonPlan(ir, slides, worksheets);
-  notebookState.selectedSourceIds.clear();
-  notebookState.chatHistory = [];
+  if (planChanged) {
+    notebookState.selectedSourceIds.clear();
+    notebookState.chatHistory = [];
+  }
 
   container.innerHTML = `
     <div class="notebook-panel">
@@ -53,7 +66,6 @@ export function renderNotebookEditor(container, { ir, slides, worksheets, design
             <button class="btn notebook-chat-btn primary" id="notebook-btn-send" type="button">Send</button>
             <button class="btn notebook-chat-btn ghost" id="notebook-btn-build" type="button">Build Slides</button>
             <button class="btn notebook-chat-btn ghost" id="notebook-btn-modify" type="button">Modify Slides</button>
-            <button class="btn notebook-chat-btn ghost" id="notebook-btn-audio" type="button">Audio Overview</button>
             <button class="btn notebook-chat-btn ghost" id="notebook-btn-export" type="button" disabled>Export .pptx</button>
             <button class="btn notebook-chat-btn ghost" id="notebook-btn-apply" type="button" disabled>Apply to Slides Tab</button>
           </div>
@@ -73,61 +85,59 @@ export function renderNotebookEditor(container, { ir, slides, worksheets, design
     </div>
   `;
 
-  bindNotebookEvents({ ir, slides, worksheets, design });
+  bindNotebookEvents({ ir, design });
   renderSourcesList();
-  renderPreview(slides);
-  addWelcomeMessage();
+  renderPreview(state.slides);
+  restoreChat();
+  updateButtonStates(notebookState.isGenerating);
 }
 
-function bindNotebookEvents({ ir, slides, worksheets, design }) {
+function bindNotebookEvents({ ir, design }) {
   const sendBtn = $('#notebook-btn-send');
   const buildBtn = $('#notebook-btn-build');
   const modifyBtn = $('#notebook-btn-modify');
-  const audioBtn = $('#notebook-btn-audio');
   const exportBtn = $('#notebook-btn-export');
   const applyBtn = $('#notebook-btn-apply');
   const input = $('#notebook-chat-input');
 
-  sendBtn?.addEventListener('click', () => handleChat(input.value.trim(), { ir, slides, worksheets, design }));
+  sendBtn?.addEventListener('click', () => handleChat(input.value.trim(), { ir, design }));
   input?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      handleChat(input.value.trim(), { ir, slides, worksheets, design });
+      handleChat(input.value.trim(), { ir, design });
     }
   });
 
-  buildBtn?.addEventListener('click', () => handleBuildSlides({ ir, slides, worksheets, design }));
-  modifyBtn?.addEventListener('click', () => handleModifySlides({ ir, slides, worksheets, design }));
-  audioBtn?.addEventListener('click', () => handleAudioOverview({ ir, slides, design }));
-  exportBtn?.addEventListener('click', () => handleExport(slides));
-  applyBtn?.addEventListener('click', () => handleApplyToSlidesTab(slides));
+  buildBtn?.addEventListener('click', () => handleBuildSlides({ ir, design }));
+  modifyBtn?.addEventListener('click', () => handleModifySlides({ ir, design }));
+  exportBtn?.addEventListener('click', () => handleExport());
+  applyBtn?.addEventListener('click', () => handleApplyToSlidesTab());
 }
 
-async function handleChat(query, { ir, slides, worksheets, design }) {
+async function handleChat(query, { ir, design }) {
   if (!query || notebookState.isGenerating) return;
   const input = $('#notebook-chat-input');
   input.value = '';
   input.disabled = true;
 
   addMessage('user', query);
+  const turn = { user: query, assistant: '', citations: [] };
+  notebookState.chatHistory.push(turn);
 
   notebookState.isGenerating = true;
   updateButtonStates(true);
 
   try {
     const provider = getProvider();
-    const result = await notebookChat(provider, notebookState.chunks, notebookState.chatHistory, query);
+    const result = await notebookChat(provider, notebookState.chunks, notebookState.chatHistory.slice(0, -1), query);
 
-    addMessage('assistant', result, result.citations);
-    notebookState.chatHistory.push({ user: query, assistant: result });
-
-    // Enable export/apply if we have slides
-    const hasSlides = slides?.length > 0;
-    $('#notebook-btn-export').disabled = !hasSlides;
-    $('#notebook-btn-apply').disabled = !hasSlides;
+    turn.assistant = result.response;
+    turn.citations = result.citations;
+    addMessage('assistant', result.response, result.citations);
   } catch (e) {
     console.error('Notebook chat error:', e);
-    addMessage('assistant', `Error: ${e.message}`);
+    turn.assistant = `Error: ${e.message}`;
+    addMessage('assistant', turn.assistant);
   } finally {
     notebookState.isGenerating = false;
     updateButtonStates(false);
@@ -136,7 +146,7 @@ async function handleChat(query, { ir, slides, worksheets, design }) {
   }
 }
 
-async function handleBuildSlides({ ir, slides, worksheets, design }) {
+async function handleBuildSlides({ ir, design }) {
   if (notebookState.isGenerating) return;
 
   const provider = getProvider();
@@ -145,37 +155,41 @@ async function handleBuildSlides({ ir, slides, worksheets, design }) {
 
   notebookState.isGenerating = true;
   updateButtonStates(true);
-  addMessage('assistant', 'Building slide deck from the lesson plan…');
+  recordAssistantMessage('Building slide deck from the lesson plan…');
 
   try {
-    const result = await notebookBuildSlides(provider, notebookState.chunks, dayLabels, worksheetCodes, slides, 'Build a complete slide deck following the deck arc: week-at-a-glance, day dividers, key ideas, worksheet activities, recap, closing.');
+    const result = await notebookBuildSlides(
+      provider,
+      notebookState.chunks,
+      dayLabels,
+      worksheetCodes,
+      state.slides,
+      'Build a complete slide deck following the deck arc: week-at-a-glance, day dividers, key ideas, worksheet activities, recap, closing.'
+    );
 
     if (result.patches?.length) {
       const { slides: newSlides, issues } = applySlidePatches([], result.patches, { dayLabels, worksheetCodes });
-      if (issues.length) {
-        addMessage('assistant', `Built ${newSlides.length} slides with ${issues.length} warnings.`, result.citations);
-        issues.forEach(iss => console.warn('Slide validation:', iss.message));
+      if (!newSlides.length) {
+        recordAssistantMessage('Build returned no slides. Your current deck was not changed.');
       } else {
-        addMessage('assistant', `Built ${newSlides.length} slides successfully.`, result.citations);
+        const summary = issues.length
+          ? `Built ${newSlides.length} slides with ${issues.length} warnings.`
+          : `Built ${newSlides.length} slides successfully.`;
+        recordAssistantMessage(summary, result.citations);
+        if (issues.length) issues.forEach((iss) => console.warn('Slide validation:', iss.message));
+        applyNotebookSlides(newSlides);
       }
-
-      // Update state and preview
-      state.slides = newSlides;
-      saveDraft();
-      renderPreview(newSlides);
-      $('#notebook-btn-export').disabled = false;
-      $('#notebook-btn-apply').disabled = false;
     }
   } catch (e) {
     console.error('Build slides error:', e);
-    addMessage('assistant', `Build failed: ${e.message}`);
+    recordAssistantMessage(`Build failed: ${e.message}`);
   } finally {
     notebookState.isGenerating = false;
     updateButtonStates(false);
   }
 }
 
-async function handleModifySlides({ ir, slides, worksheets, design }) {
+async function handleModifySlides({ ir, design }) {
   const input = $('#notebook-chat-input');
   const query = input.value.trim();
   if (!query || notebookState.isGenerating) return;
@@ -183,6 +197,8 @@ async function handleModifySlides({ ir, slides, worksheets, design }) {
   input.value = '';
   input.disabled = true;
   addMessage('user', query);
+  const turn = { user: query, assistant: '', citations: [] };
+  notebookState.chatHistory.push(turn);
 
   notebookState.isGenerating = true;
   updateButtonStates(true);
@@ -192,25 +208,37 @@ async function handleModifySlides({ ir, slides, worksheets, design }) {
     const dayLabels = ir?.days || ['Day 1'];
     const worksheetCodes = worksheetCodesFor(dayLabels.length);
 
-    const result = await notebookModifySlides(provider, notebookState.chunks, dayLabels, worksheetCodes, slides, query);
+    const result = await notebookModifySlides(
+      provider,
+      notebookState.chunks,
+      dayLabels,
+      worksheetCodes,
+      state.slides,
+      query
+    );
 
     if (result.patches?.length) {
-      const { slides: newSlides, issues } = applySlidePatches(slides, result.patches, { dayLabels, worksheetCodes });
-      if (issues.length) {
-        addMessage('assistant', `Applied changes with ${issues.length} warnings.`, result.citations);
-      } else {
-        addMessage('assistant', 'Slides updated.', result.citations);
-      }
+      const { slides: newSlides, issues } = applySlidePatches(state.slides, result.patches, {
+        dayLabels,
+        worksheetCodes,
+      });
+      const reply = issues.length
+        ? `Applied changes with ${issues.length} warnings.`
+        : 'Slides updated.';
+      turn.assistant = reply;
+      turn.citations = result.citations;
+      addMessage('assistant', reply, result.citations);
 
-      state.slides = newSlides;
-      saveDraft();
-      renderPreview(newSlides);
+      applyNotebookSlides(newSlides);
     } else {
-      addMessage('assistant', result.response || 'No changes made.', result.citations);
+      turn.assistant = result.response || 'No changes made.';
+      turn.citations = result.citations;
+      addMessage('assistant', turn.assistant, result.citations);
     }
   } catch (e) {
     console.error('Modify slides error:', e);
-    addMessage('assistant', `Modify failed: ${e.message}`);
+    turn.assistant = `Modify failed: ${e.message}`;
+    addMessage('assistant', turn.assistant);
   } finally {
     notebookState.isGenerating = false;
     updateButtonStates(false);
@@ -219,66 +247,48 @@ async function handleModifySlides({ ir, slides, worksheets, design }) {
   }
 }
 
-async function handleAudioOverview({ ir, slides, design }) {
-  if (notebookState.isGenerating) return;
-
-  notebookState.isGenerating = true;
-  updateButtonStates(true);
-  addMessage('assistant', 'Generating audio overview…');
-
+async function handleExport() {
+  if (!state.slides?.length) return;
   try {
-    const provider = getProvider();
-    await generateAudioOverview(ir, slides, provider);
-    addMessage('assistant', 'Audio overview finished playing.');
-  } catch (e) {
-    console.error('Audio overview error:', e);
-    addMessage('assistant', `Audio failed: ${e.message}. Try enabling Web Speech API in browser settings.`);
-  } finally {
-    notebookState.isGenerating = false;
-    updateButtonStates(false);
-  }
-}
-
-async function handleExport(slides) {
-  if (!slides?.length) return;
-  try {
-    const kit = { plan: state.ir, slides, worksheets: state.worksheets, design: state.design };
+    const kit = { plan: state.ir, slides: state.slides, worksheets: state.worksheets, design: state.design };
     await exportSlidesPptx(kit);
-    addMessage('assistant', 'Presentation exported as .pptx');
+    recordAssistantMessage('Presentation exported as .pptx');
   } catch (e) {
-    addMessage('assistant', `Export failed: ${e.message}`);
+    recordAssistantMessage(`Export failed: ${e.message}`);
   }
 }
 
-function handleApplyToSlidesTab(slides) {
-  // The slides are already in state.slides, just switch tabs
+function handleApplyToSlidesTab() {
+  if (notebookCallbacks.onApplyToSlides) {
+    notebookCallbacks.onApplyToSlides();
+    return;
+  }
   const tabs = $$('.tab');
-  tabs.forEach(t => {
+  tabs.forEach((t) => {
     t.classList.toggle('is-active', t.dataset.tab === 'slides');
     t.setAttribute('aria-selected', t.dataset.tab === 'slides');
   });
-  $$('.tab-panel').forEach(p => p.hidden = true);
+  $$('.tab-panel').forEach((p) => {
+    p.hidden = true;
+  });
   $('#panel-slides').hidden = false;
-  $('#slides-editor').innerHTML = '';
-  import('./editor.js').then(m => m.renderSlidesEditor($('#slides-editor'), state.slides, {
-    days: state.ir?.days || [],
-    subject: state.form?.subject || '',
-    gradeLevel: state.form?.gradeLevel || '',
-    design: state.design,
-    onAddSlide: () => {},
-    onChange: () => {},
-  }));
-  addMessage('assistant', 'Switched to Slides tab. Your deck is ready to edit and export.');
+}
+
+function applyNotebookSlides(newSlides) {
+  state.slides = newSlides;
+  saveKitDraft();
+  notebookState.chunks = indexLessonPlan(state.ir, state.slides, state.worksheets);
+  renderSourcesList();
+  renderPreview(newSlides);
+  notebookCallbacks.onSlidesChange?.();
 }
 
 function getProvider() {
-  const preset = providerPreset(state.settings.provider);
-  const key = state.apiKey.trim();
   return createAIProvider({
-    config: { features: {}, ai: {} },
+    config: CONFIG,
     providerId: state.settings.provider,
-    apiKey: key,
-    model: state.currentModel?.() || '',
+    apiKey: state.apiKey.trim(),
+    model: currentModel(),
   });
 }
 
@@ -292,12 +302,19 @@ function addMessage(role, text, citations = [], patches = []) {
 
   let citationsHtml = '';
   if (citations?.length) {
-    citationsHtml = `<div class="notebook-message-citations">${citations.map(c => `<span class="notebook-citation" data-citation="${c}">${c}</span>`).join('')}</div>`;
+    citationsHtml = `<div class="notebook-message-citations">${citations
+      .map((c) => {
+        const safe = escapeHtml(c);
+        return `<span class="notebook-citation" data-citation="${safe}">${safe}</span>`;
+      })
+      .join('')}</div>`;
   }
 
   let patchesHtml = '';
   if (patches?.length) {
-    patchesHtml = `<div class="notebook-message-patches">${patches.map(p => `${p.op}: ${p.index != null ? p.index : ''} ${p.slide?.title || ''}`).join('; ')}</div>`;
+    patchesHtml = `<div class="notebook-message-patches">${patches
+      .map((p) => escapeHtml(`${p.op}: ${p.index != null ? p.index : ''} ${p.slide?.title || ''}`))
+      .join('; ')}</div>`;
   }
 
   div.innerHTML = `
@@ -312,8 +329,7 @@ function addMessage(role, text, citations = [], patches = []) {
   container.appendChild(div);
   container.scrollTop = container.scrollHeight;
 
-  // Bind citation clicks
-  div.querySelectorAll('.notebook-citation').forEach(el => {
+  div.querySelectorAll('.notebook-citation').forEach((el) => {
     el.addEventListener('click', () => {
       const citation = el.dataset.citation;
       highlightSource(citation);
@@ -345,6 +361,22 @@ function addWelcomeMessage() {
   container.appendChild(div);
 }
 
+function restoreChat() {
+  if (!notebookState.chatHistory.length) {
+    addWelcomeMessage();
+    return;
+  }
+  for (const turn of notebookState.chatHistory) {
+    if (turn.user) addMessage('user', turn.user);
+    if (turn.assistant) addMessage('assistant', turn.assistant, turn.citations);
+  }
+}
+
+function recordAssistantMessage(text, citations = []) {
+  notebookState.chatHistory.push({ user: '', assistant: text, citations });
+  addMessage('assistant', text, citations);
+}
+
 function renderSourcesList() {
   const container = $('#notebook-sources-list');
   const groups = groupByKind(notebookState.chunks);
@@ -366,10 +398,12 @@ function renderSourcesList() {
     html += `<div class="notebook-source-group"><div class="notebook-source-group-label">${kindLabels[kind]}</div>`;
     for (const chunk of chunks) {
       const active = notebookState.selectedSourceIds.has(chunk.id) ? ' active' : '';
+      const title = escapeHtml(chunk.title);
+      const snippet = escapeHtml(chunk.snippet || chunk.text.slice(0, 120));
       html += `
-        <div class="notebook-source-item${active}" data-source-id="${chunk.id}" title="${chunk.title}">
-          <div class="notebook-source-item-title">${chunk.title}</div>
-          <div class="notebook-source-item-snippet">${chunk.snippet || chunk.text.slice(0, 120)}</div>
+        <div class="notebook-source-item${active}" data-source-id="${escapeHtml(chunk.id)}" title="${title}">
+          <div class="notebook-source-item-title">${title}</div>
+          <div class="notebook-source-item-snippet">${snippet}</div>
         </div>
       `;
     }
@@ -377,7 +411,7 @@ function renderSourcesList() {
   }
   container.innerHTML = html;
 
-  container.querySelectorAll('.notebook-source-item').forEach(item => {
+  container.querySelectorAll('.notebook-source-item').forEach((item) => {
     item.addEventListener('click', () => {
       const id = item.dataset.sourceId;
       if (notebookState.selectedSourceIds.has(id)) {
@@ -392,10 +426,9 @@ function renderSourcesList() {
 }
 
 function highlightSource(citation) {
-  // Find chunk by citation and scroll to it
-  const chunk = notebookState.chunks.find(c => c.citation === citation);
+  const chunk = notebookState.chunks.find((c) => c.citation === citation);
   if (chunk) {
-    const item = $(`[data-source-id="${chunk.id}"]`);
+    const item = $(`[data-source-id="${CSS.escape(chunk.id)}"]`);
     if (item) {
       item.scrollIntoView({ behavior: 'smooth', block: 'center' });
       item.classList.add('active');
@@ -417,31 +450,39 @@ function renderPreview(slides) {
 
   countEl.textContent = `${slides.length} slides`;
 
-  container.innerHTML = slides.map((slide, i) => `
+  container.innerHTML = slides
+    .map(
+      (slide, i) => `
     <div class="notebook-preview-slide" data-index="${i}">
       <div class="notebook-preview-slide-head">
         <span class="notebook-preview-slide-num">${i + 1}</span>
         <span class="notebook-preview-slide-title">${escapeHtml(slide.title || 'Untitled')}</span>
-        <span class="notebook-preview-slide-tag ${slide.type}">${slide.type}</span>
-        <span class="notebook-preview-slide-layout">${slide.layout}</span>
+        <span class="notebook-preview-slide-tag ${escapeHtml(slide.type)}">${escapeHtml(slide.type)}</span>
+        <span class="notebook-preview-slide-layout">${escapeHtml(slide.layout)}</span>
       </div>
-      ${slide.worksheetCode ? `<div class="notebook-preview-slide-tag activity">${slide.worksheetCode}</div>` : ''}
-      ${slide.bullets?.length ? `
+      ${slide.worksheetCode ? `<div class="notebook-preview-slide-tag activity">${escapeHtml(slide.worksheetCode)}</div>` : ''}
+      ${
+        slide.bullets?.length
+          ? `
         <div class="notebook-preview-slide-bullets">
-          <ul>${slide.bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul>
+          <ul>${slide.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>
         </div>
-      ` : ''}
+      `
+          : ''
+      }
     </div>
-  `).join('');
+  `
+    )
+    .join('');
 }
 
 function updateButtonStates(busy) {
-  $$('#notebook-chat .notebook-chat-btn').forEach(btn => {
+  const hasSlides = Boolean(state.slides?.length);
+  $$('#notebook-chat .notebook-chat-btn').forEach((btn) => {
     const isExportOrApply = btn.id === 'notebook-btn-export' || btn.id === 'notebook-btn-apply';
-    btn.disabled = busy || isExportOrApply;
+    btn.disabled = busy || (isExportOrApply && !hasSlides);
 
-    // Spinner on Build/Modify/Audio buttons when busy
-    if (busy && (btn.id === 'notebook-btn-build' || btn.id === 'notebook-btn-modify' || btn.id === 'notebook-btn-audio')) {
+    if (busy && (btn.id === 'notebook-btn-build' || btn.id === 'notebook-btn-modify')) {
       if (!btn.dataset.originalText) btn.dataset.originalText = btn.textContent;
       btn.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span> ' + btn.dataset.originalText;
     } else if (!busy && btn.dataset.originalText) {
@@ -452,7 +493,7 @@ function updateButtonStates(busy) {
 }
 
 function escapeHtml(text) {
-  if (!text) return '';
+  if (text == null || text === '') return '';
   return String(text)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')

@@ -101,8 +101,8 @@ export const DESIGN_THEMES = [
   },
   {
     id: 'notebooklm-style',
-    name: 'NotebookLM Style',
-    tagline: 'Dark blue, cream, 4 accent colors',
+    name: 'Classroom Spectrum',
+    tagline: 'Dark blue, cream, four accent colors',
     colors: {
       primary: '#0E2040',
       accent: '#008080',

@@ -137,6 +137,28 @@ export function saveDraft(ir) {
   if (ir) stateStore.set('draft', ir);
 }
 
+/**
+ * The draft as persisted: AI illustrations are big base64 data URIs, so they
+ * stay in memory for the session and are never written to localStorage
+ * (which would blow its quota and silently lose the whole draft).
+ */
+export function kitDraftPayload() {
+  if (!state.ir) return null;
+  return {
+    plan: state.ir,
+    slides: (state.slides || []).map((slide) =>
+      String(slide?.image || '').startsWith('data:') ? { ...slide, image: '' } : slide
+    ),
+    worksheets: state.worksheets || [],
+    design: state.design,
+  };
+}
+
+export function saveKitDraft() {
+  const payload = kitDraftPayload();
+  if (payload) saveDraft(payload);
+}
+
 export function loadDraft() {
   return stateStore.get('draft', null);
 }

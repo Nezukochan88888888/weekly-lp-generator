@@ -986,6 +986,7 @@ async function addTitleSlide(pptx, { plan, design, autoId, heroOverride = '' }) 
     color: pptColor(colors.ink),
     fontFace: theme.headingFont,
     valign: 'mid',
+    fit: 'shrink',
   });
   page.addText([plan.meta.gradeLabel, plan.meta.subject, plan.meta.week].filter(Boolean).join(' \u00B7 '), {
     x: 0.6,
@@ -1081,6 +1082,8 @@ async function addDividerSlide(pptx, page, slide, { design, autoId, plan, slideI
     bold: true,
     color: 'FFFFFF',
     fontFace: theme.headingFont,
+    valign: 'mid',
+    fit: 'shrink',
   });
   page.addShape(pptx.ShapeType.rect, {
     x: 0.62,
@@ -1128,6 +1131,7 @@ function addContentHeader(pptx, page, slide, { theme, colors, storybook = false,
     color: pptColor(colors.primary),
     fontFace: theme.headingFont,
     valign: 'mid',
+    fit: 'shrink',
   });
   const accent = slideAccent || colors.accent;
   page.addShape(pptx.ShapeType.rect, {
@@ -1204,6 +1208,7 @@ function addBigIdeaSlide(pptx, page, slide, { theme, colors, image }) {
     fontFace: theme.headingFont,
     align: 'center',
     valign: 'mid',
+    fit: 'shrink',
   });
   if (slide.bullets.length) {
     page.addText(slide.bullets.slice(0, 2).join('\n'), {
@@ -1412,6 +1417,7 @@ async function addContentSlide(pptx, page, slide, { design, autoId, plan, number
       fontFace: theme.headingFont,
       align: 'center',
       valign: 'mid',
+      fit: 'shrink',
     });
     if (slide.bullets.length) {
       page.addText(slide.bullets.join('\n'), {
@@ -1469,6 +1475,7 @@ async function addContentSlide(pptx, page, slide, { design, autoId, plan, number
         color: pptColor(colors.ink),
         fontFace: theme.bodyFont,
         lineSpacingMultiple: 1.15,
+        fit: 'shrink',
       }
     );
   }
@@ -1509,6 +1516,7 @@ export async function buildSlidesPptx(kit, { fileName, design } = {}) {
   pptx.author = CONFIG.appName;
   pptx.company = CONFIG.appName;
   pptx.title = plan.meta.topic || 'Lesson Kit';
+  pptx.subject = [plan.meta.gradeLabel, plan.meta.subject, plan.meta.week].filter(Boolean).join(' · ');
 
   await addTitleSlide(pptx, { plan, design: resolved, autoId, heroOverride });
 
@@ -1549,8 +1557,8 @@ export async function buildSlidesPptx(kit, { fileName, design } = {}) {
       [plan.meta.templateName, plan.meta.week, plan.meta.subject, plan.meta.gradeLabel].filter(Boolean).join(' ')
     )}-slides.pptx`;
 
-  // 'nodebuffer' lets tests build the deck without a browser; the app gets a Blob.
-  const outputType = typeof document === 'undefined' ? 'nodebuffer' : 'blob';
+  // arraybuffer works in Node tests (vendored JSZip); the app gets a Blob.
+  const outputType = typeof document === 'undefined' ? 'arraybuffer' : 'blob';
   const raw = await pptx.write({ outputType });
   let blob =
     raw instanceof Blob

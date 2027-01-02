@@ -3,7 +3,7 @@ import { CONFIG, PROVIDERS } from './config.js';
 import {
   state,
   persist,
-  saveDraft,
+  saveKitDraft,
   loadDraft,
   clearDraft,
   exportAllData,
@@ -96,21 +96,8 @@ function kit() {
   return { plan: state.ir, slides: state.slides, worksheets: state.worksheets, design: state.design };
 }
 
-/**
- * The draft as persisted: AI illustrations are big base64 data URIs, so they
- * stay in memory for the session and are never written to localStorage
- * (which would blow its quota and silently lose the whole draft).
- */
-function draftKit() {
-  const saved = kit();
-  saved.slides = state.slides.map((slide) =>
-    String(slide?.image || '').startsWith('data:') ? { ...slide, image: '' } : slide
-  );
-  return saved;
-}
-
 function saveKitNow() {
-  if (state.ir) saveDraft(draftKit());
+  saveKitDraft();
 }
 
 function normalizeKitPayload(payload) {
@@ -601,6 +588,15 @@ function renderNotebookPanel() {
     slides: state.slides,
     worksheets: state.worksheets,
     design: state.design,
+    onSlidesChange() {
+      renderKitEditors();
+      updateTabCounts();
+      updateToolbarState();
+    },
+    onApplyToSlides() {
+      renderKitEditors();
+      setActiveTab('slides');
+    },
   });
 }
 
@@ -1077,7 +1073,7 @@ function loadDemo(key = 'ilaw-weekly') {
   const extras = demo.kit ? normalizeKit(demo.kit, ir) : { slides: [], worksheets: [] };
   setPlan(ir, { slides: extras.slides, worksheets: extras.worksheets });
   setActiveTab('plan');
-  toast('Demo loaded. No API key needed.');
+  toast('Demo loaded. Plan, slides, and worksheets are ready. Notebook AI still needs an API key.', 'success');
 }
 
 function bind() {
